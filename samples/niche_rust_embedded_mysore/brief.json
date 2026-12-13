@@ -8,49 +8,133 @@
     "work_mode": null,
     "currency": "INR"
   },
-  "summary": "No relevant Rust Embedded Engineer postings were found in Mysore, India (broadened to India) across 0 fetched listings. Evidence is insufficient for salary or skill benchmarks; consider broadening the role or location. (Low compensation confidence: only 0 disclosed non-predicted salaries.)",
+  "summary": "Because primary title queries for Mysore, India returned no results, the search was broadened to Mysore, India (broadened to India), yielding 61 relevant postings across 38 distinct employers. Compensation confidence is low with only 1 disclosed salary found.",
   "insights": [
     {
       "dimension": "demand",
-      "finding": "Found 0 relevant postings out of 0 fetched.",
-      "confidence": "Low",
-      "posting_count": 0,
-      "posting_ids": []
+      "finding": "Market demand is supported by 61 relevant postings from 38 distinct employers, with 38 postings appearing in the last 30 days.",
+      "confidence": "Medium",
+      "posting_count": 61,
+      "posting_ids": [
+        "5952342574",
+        "5945388554",
+        "5945388553",
+        "5945388552",
+        "5972599576",
+        "5971879440",
+        "5972599584",
+        "5971879098",
+        "5991074666",
+        "6001463597",
+        "5967713388",
+        "5979879971",
+        "5969967239",
+        "5978649578",
+        "5979234418",
+        "5957248078",
+        "5979588326",
+        "5999935716",
+        "5953667549",
+        "5963461241",
+        "5996264889",
+        "5986176966",
+        "5994788983",
+        "5995666858",
+        "5988298773",
+        "5981951543",
+        "5982438650",
+        "5980304000",
+        "5954149226",
+        "5982438547",
+        "5963428833",
+        "6000593142",
+        "6000593149",
+        "5963428944",
+        "5996254125",
+        "5964196230",
+        "5992086597",
+        "5943586701",
+        "5995981721",
+        "5994395388",
+        "5953176766",
+        "5939422574",
+        "5969315053",
+        "5989224644",
+        "5989224643",
+        "5957234923",
+        "5983915697",
+        "5955365241",
+        "5955884739",
+        "6001462079",
+        "5963436380",
+        "5979229302",
+        "5963450356",
+        "5957223801",
+        "5953943746",
+        "5984911439",
+        "5984909010",
+        "5947072875",
+        "5957221179",
+        "5966623998",
+        "5979229715"
+      ]
     },
     {
       "dimension": "compensation",
-      "finding": "Fewer than 5 disclosed non-predicted salaries (0 found across 0 relevant postings); salary band omitted.",
+      "finding": "Salary data is currently limited, with only 1 disclosed salary found across the relevant postings, resulting in the omission of a formal salary band.",
       "confidence": "Low",
-      "posting_count": 0,
-      "posting_ids": []
+      "posting_count": 1,
+      "posting_ids": [
+        "5996264889"
+      ]
     },
     {
       "dimension": "skills",
-      "finding": "No skill frequency data available because zero relevant postings were found.",
-      "confidence": "Low",
-      "posting_count": 0,
-      "posting_ids": []
+      "finding": "Top required skills include Rust (18.0%), C++ (14.8%), Go (6.6%), Linux (6.6%), and C (4.9%).",
+      "confidence": "Medium",
+      "posting_count": 11,
+      "posting_ids": [
+        "5945388552",
+        "5945388553",
+        "5945388554",
+        "5952342574",
+        "5967713388",
+        "5971879098",
+        "5971879440",
+        "5972599576",
+        "5972599584",
+        "5991074666",
+        "6001463597"
+      ]
     }
   ],
   "recommendations": {
     "job_title": "Rust Embedded Engineer",
     "salary_band": null,
-    "salary_band_note": "Fewer than 5 disclosed non-predicted salaries (0 found across 0 relevant postings); salary band omitted.",
-    "top_skills": []
+    "salary_band_note": "Fewer than 5 disclosed non-predicted salaries (1 found across 61 relevant postings); salary band omitted.",
+    "top_skills": [
+      "Rust",
+      "C++",
+      "Go",
+      "Linux",
+      "C",
+      "Yocto",
+      "Bluetooth"
+    ]
   },
   "outlook": {
-    "rating": "Hard to fill",
-    "reason": "Provisional: evidence is insufficient (0 relevant postings); market difficulty cannot be reliably confirmed."
+    "rating": "Competitive",
+    "reason": "Moderate-to-active demand (61 relevant postings across 38 distinct employers) creates a competitive hiring environment."
   },
   "run_notes": {
     "questions_asked": [],
     "answers_given": {},
-    "postings_fetched": 0,
-    "postings_analysed": 0,
+    "postings_fetched": 235,
+    "postings_analysed": 61,
     "broaden_steps": [
       {
         "broaden_step": 1,
-        "action": "Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Embedded Rust Developer', 'Firmware Engineer - Rust'] and max_days_old=30->60."
+        "action": "Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Rust Developer', 'Embedded Software Engineer - Rust'] and max_days_old=30->60."
       },
       {
         "broaden_step": 2,
@@ -59,12 +143,12 @@
     ],
     "assumptions": [
       "Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.",
-      "Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Embedded Rust Developer', 'Firmware Engineer - Rust'] and max_days_old=30->60.",
+      "Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Rust Developer', 'Embedded Software Engineer - Rust'] and max_days_old=30->60.",
       "Broaden step 2: widened location from 'Mysore, India' to country-wide (in) and relaxed seniority filter.",
       "N/A (primary title query returned 0 results; search was broadened (2x)).",
+      "Excluded 1 ambiguous/implausible salary value(s): ['Posting 5983915697: invalid salary bounds (0.0, 25000.0).']",
       "Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.",
-      "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium.",
-      "Zero relevant postings found after search; brief reflects empty market evidence."
+      "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium."
     ],
     "errors": []
   }
