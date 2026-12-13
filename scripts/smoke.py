@@ -8,8 +8,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import httpx
-from scout.config import get_settings
-from scout.llm import invoke_structured
+from scout.config import DEFAULT_FALLBACK_MODEL, get_settings
+from scout.llm import get_chat_model, invoke_structured
 from scout.schemas import ClarityCheck
 
 
@@ -46,13 +46,27 @@ def run_gemini_smoke() -> None:
     settings = get_settings()
     print("\n=== GEMINI STRUCTURED OUTPUT SMOKE TEST ===")
     print("Primary model:", settings.gemini_model)
-    print("Fallback model:", settings.gemini_fallback_model)
     prompt = (
         "Assess if this hiring request is ambiguous: 'Data Analyst in Bangalore, India'. "
         "Return is_ambiguous=false and empty questions if role and location are clear."
     )
-    result = invoke_structured(ClarityCheck, prompt)
-    print("Parsed ClarityCheck:", result.model_dump())
+    primary_res = invoke_structured(
+        ClarityCheck,
+        prompt,
+        primary_model=get_chat_model(settings.gemini_model),
+        fallback_model=get_chat_model(DEFAULT_FALLBACK_MODEL),
+    )
+    print("Primary parsed ClarityCheck:", primary_res.model_dump())
+
+    fallback_name = DEFAULT_FALLBACK_MODEL
+    print("Fallback model:", fallback_name)
+    fallback_res = invoke_structured(
+        ClarityCheck,
+        prompt,
+        primary_model=get_chat_model(fallback_name),
+        fallback_model=get_chat_model(fallback_name),
+    )
+    print("Fallback parsed ClarityCheck:", fallback_res.model_dump())
 
 
 if __name__ == "__main__":

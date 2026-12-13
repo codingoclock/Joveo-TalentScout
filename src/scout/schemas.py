@@ -102,6 +102,35 @@ class SalaryBand(BaseModel):
     disclosed_share: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
+class EmployerCount(BaseModel):
+    """Employer posting count."""
+
+    name: str
+    count: int = Field(ge=0)
+
+
+class SkillCount(BaseModel):
+    """Normalized skill mention count (counted once per posting)."""
+
+    skill: str
+    count: int = Field(ge=0)
+    share: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
+class MarketStats(BaseModel):
+    """Deterministic market metrics computed in Python from relevant postings."""
+
+    total_fetched: int = Field(default=0, ge=0)
+    relevant_count: int = Field(default=0, ge=0)
+    relevant_share: float = Field(default=0.0, ge=0.0, le=1.0)
+    recency_last_7_days: int = Field(default=0, ge=0)
+    recency_last_30_days: int = Field(default=0, ge=0)
+    top_employers: list[EmployerCount] = Field(default_factory=list)
+    salary_band: Optional[SalaryBand] = None
+    top_skills: list[SkillCount] = Field(default_factory=list)
+    confidence_by_dimension: dict[str, Literal["High", "Medium", "Low"]] = Field(default_factory=dict)
+
+
 class Recommendations(BaseModel):
     """Actionable recommendations for the client hiring team."""
 

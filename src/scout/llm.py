@@ -12,7 +12,7 @@ from scout.config import get_settings
 T = TypeVar("T", bound=BaseModel)
 
 
-def get_chat_model(model_name: str | None = None, temperature: float = 0.0) -> ChatGoogleGenerativeAI:
+def get_chat_model(model_name: str | None = None) -> ChatGoogleGenerativeAI:
     """Initialize a ChatGoogleGenerativeAI instance from settings."""
     settings = get_settings()
     if not settings.google_api_key:
@@ -21,7 +21,6 @@ def get_chat_model(model_name: str | None = None, temperature: float = 0.0) -> C
     return ChatGoogleGenerativeAI(
         model=resolved_model,
         google_api_key=settings.google_api_key,
-        temperature=temperature,
     )
 
 

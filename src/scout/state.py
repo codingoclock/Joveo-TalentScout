@@ -10,6 +10,7 @@ from scout.schemas import (
     ClarityCheck,
     HiringRequest,
     MarketBrief,
+    MarketStats,
     Posting,
     PostingExtraction,
     SearchPlan,
@@ -37,7 +38,7 @@ class ScoutState(TypedDict):
     # Analysis (batch_extractions uses operator.add for parallel Send map-reduce)
     batch_extractions: Annotated[list[PostingExtraction], operator.add]
     relevant_postings: list[Posting]
-    metrics: dict[str, Any]
+    metrics: Optional[MarketStats]
 
     # Brief & audit trail
     brief: Optional[MarketBrief]
