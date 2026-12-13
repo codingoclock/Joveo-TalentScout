@@ -1,65 +1,126 @@
 {
   "request": {
     "raw_request": "Nurse, Pune",
-    "role": "Staff Nurse",
+    "role": "Nurse",
     "location": "Pune",
     "country_code": "in",
     "seniority": null,
     "work_mode": null,
     "currency": "INR"
   },
-  "summary": "The Staff Nurse market in Pune (broadened to India) shows an estimated ~2 relevant open roles across 2 distinct employers. Fewer than 5 disclosed non-predicted salaries (0 found across 2 relevant postings); salary band omitted. (low confidence: only 0 disclosed salaries) Overall hiring outlook is Hard to fill.",
+  "summary": "This talent market brief for Nurse in Pune (broadened to India) analyzes 38 relevant postings from 17 distinct employers. Compensation confidence is Medium based on a disclosed count of 16 postings.",
   "insights": [
     {
       "dimension": "demand",
-      "finding": "2 of 58 fetched postings (3.5%) are relevant, with 0 (0.0%) posted in the last 14 days.",
-      "confidence": "Low",
-      "posting_count": 2,
+      "finding": "Market demand shows 11 postings in the last 7 days, representing a 28.9% share of recent activity.",
+      "confidence": "Medium",
+      "posting_count": 38,
       "posting_ids": [
+        "5972575017",
         "5980461051",
-        "5972575017"
+        "5966108793",
+        "5999933657",
+        "5999930325",
+        "5975268425",
+        "5996912753",
+        "5976273992",
+        "5945062160",
+        "5979233387",
+        "5984088065",
+        "5994804352",
+        "5998258431",
+        "5993509283",
+        "5968976127",
+        "5980916681",
+        "5973486353",
+        "5969730860",
+        "5940947477",
+        "5999930059",
+        "5982605879",
+        "5928019500",
+        "5963566049",
+        "5961708951",
+        "5969793539",
+        "5944001627",
+        "5992909907",
+        "5991141422",
+        "5927394813",
+        "5999936687",
+        "5985679502",
+        "5985807305",
+        "5998101397",
+        "5978622960",
+        "5966071603",
+        "5991323796",
+        "5991341055",
+        "5992563390"
       ]
     },
     {
       "dimension": "compensation",
-      "finding": "Fewer than 5 disclosed non-predicted salaries (0 found across 2 relevant postings); salary band omitted. (low confidence: only 0 disclosed salaries)",
-      "confidence": "Low",
-      "posting_count": 0,
-      "posting_ids": []
+      "finding": "Salaries range from a minimum of 400,000 INR to a maximum of 3,900,000 INR, with a median of 750,000 INR.",
+      "confidence": "Medium",
+      "posting_count": 16,
+      "posting_ids": [
+        "5999933657",
+        "5999930325",
+        "5975268425",
+        "5996912753",
+        "5945062160",
+        "5979233387",
+        "5984088065",
+        "5998258431",
+        "5980916681",
+        "5928019500",
+        "5961708951",
+        "5999936687",
+        "5985679502",
+        "5998101397",
+        "5978622960",
+        "5991323796"
+      ]
     },
     {
       "dimension": "skills",
-      "finding": "Most requested skills in snippets: none extracted.",
+      "finding": "The top skill requested in the market is CPR at 2.6%.",
       "confidence": "Low",
-      "posting_count": 0,
-      "posting_ids": []
+      "posting_count": 1,
+      "posting_ids": [
+        "5998258431"
+      ]
     }
   ],
   "recommendations": {
-    "job_title": "Staff Nurse",
-    "salary_band": null,
-    "salary_band_note": "Fewer than 5 disclosed non-predicted salaries (0 found across 2 relevant postings); salary band omitted.",
-    "top_skills": []
+    "job_title": "Nurse",
+    "salary_band": {
+      "currency": "INR",
+      "period": "annual",
+      "min_disclosed": 400000.0,
+      "p25": 525000.0,
+      "median": 750000.0,
+      "p75": 1206000.0,
+      "max_disclosed": 3900000.0,
+      "disclosed_count": 16,
+      "disclosed_share": 0.4211
+    },
+    "salary_band_note": "",
+    "top_skills": [
+      "CPR"
+    ]
   },
   "outlook": {
-    "rating": "Hard to fill",
-    "reason": "Provisional: evidence is insufficient (2 relevant postings); market difficulty cannot be reliably confirmed."
+    "rating": "Competitive",
+    "reason": "Local postings were too few and the search was widened (2x) (38 relevant postings, 17 distinct employers)."
   },
   "run_notes": {
-    "questions_asked": [
-      "What specific type or specialization of nurse are you looking for (e.g., Registered Nurse, ICU Nurse, Staff Nurse)?",
-      "Is there a specific area or hospital in Pune where the nurse will be based?"
-    ],
-    "answers_given": {
-      "What specific type or specialization of nurse are you looking for (e.g., Registered Nurse, ICU Nurse, Staff Nurse)?": "Staff Nurse",
-      "Is there a specific area or hospital in Pune where the nurse will be based?": "Pune"
-    },
-    "postings_fetched": 58,
-    "postings_analysed": 2,
+    "questions_asked": [],
+    "answers_given": {},
+    "postings_fetched": 82,
+    "postings_analysed": 38,
     "broaden_steps": [
       {
         "broaden_step": 1,
-        "action": "Broaden step 1: expanded title_variants=['Staff Nurse', 'Nurse', 'Registered Nurse', 'Staff RN'] and max_days_old=30->60."
+        "action": "Broaden step 1: expanded title_variants=['Nurse', 'Staff Nurse', 'Nursing Officer', 'Registered Nurse'] and max_days_old=30->60."
       },
       {
         "broaden_step": 2,
@@ -68,13 +129,11 @@
     ],
     "assumptions": [
       "Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.",
-      "Broaden step 1: expanded title_variants=['Staff Nurse', 'Nurse', 'Registered Nurse', 'Staff RN'] and max_days_old=30->60.",
+      "Broaden step 1: expanded title_variants=['Nurse', 'Staff Nurse', 'Nursing Officer', 'Registered Nurse'] and max_days_old=30->60.",
       "Broaden step 2: widened location from 'Pune' to country-wide (in) and relaxed seniority filter.",
-      "Estimated relevant market (~2) = primary title 'Staff Nurse' total_count (3) x primary query relevant share (66.7%); search was broadened (2x).",
+      "N/A (primary query estimate ~2 is below broadened relevant_count=38).",
       "Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.",
-      "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium.",
-      "Only 2 relevant postings found (< MIN_RELEVANT=30) after 2 broaden step(s); continuing with available data.",
-      "LLM brief draft invented ungrounded numbers (['3.4']); used deterministic template."
+      "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium."
     ],
     "errors": []
   }

@@ -1,18 +1,5 @@
 [
   {
-    "id": "5980461051",
-    "title": "Staff Nurse",
-    "company": "Fresenius Medical Care",
-    "location": "Pune, Maharashtra",
-    "date": "2026-11-27T12:39:26Z",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": false,
-    "currency": "INR",
-    "url": "https://www.adzuna.in/details/5980461051?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
-  },
-  {
     "id": "5972575017",
     "title": "Ward Nurse",
     "company": "Hospital staff",
@@ -23,6 +10,19 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5972575017?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5980461051",
+    "title": "Staff Nurse",
+    "company": "Fresenius Medical Care",
+    "location": "Pune, Maharashtra",
+    "date": "2026-11-27T12:39:26Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5980461051?utm_medium=api&utm_source=6af104aa",
     "is_relevant": true
   },
   {
@@ -156,6 +156,370 @@
     "is_relevant": false
   },
   {
+    "id": "5966108793",
+    "title": "Nursing Officer - Nursing",
+    "company": "Apollo Group",
+    "location": "India",
+    "date": "2026-11-14T22:34:44Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5966108793?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5999933657",
+    "title": "Nursing Officer",
+    "company": "Apollo Group",
+    "location": "India",
+    "date": "2026-12-11T22:25:32Z",
+    "salary_min": 350000.0,
+    "salary_max": 450000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5999933657?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5999930325",
+    "title": "24638-Nursing Officer",
+    "company": "Apollo Group",
+    "location": "India",
+    "date": "2026-12-11T22:23:52Z",
+    "salary_min": 300000.0,
+    "salary_max": 800000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5999930325?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5975268425",
+    "title": "deputy clinical nurse",
+    "company": "Apollo Group",
+    "location": "India",
+    "date": "2026-11-22T22:38:52Z",
+    "salary_min": 500000.0,
+    "salary_max": 700000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5975268425?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5996912753",
+    "title": "PRINCIPAL, NURSING SCHOOL",
+    "company": "Medico Hub",
+    "location": "Kollam, Kerala",
+    "date": "2026-12-10T09:52:29Z",
+    "salary_min": 840000.0,
+    "salary_max": 1080000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5996912753?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5994257960",
+    "title": "Senior Program Officer (Nursing Reforms & Competency Attainment)",
+    "company": "Jhpiego",
+    "location": "New Delhi, Delhi",
+    "date": "2026-12-08T12:33:33Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5994257960?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5976273992",
+    "title": "Nurse Coordinator",
+    "company": "Jupiter Hospital",
+    "location": "India",
+    "date": "2026-11-23T22:45:37Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5976273992?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5998123023",
+    "title": "Team Leader",
+    "company": "Jupiter Hospital",
+    "location": "India",
+    "date": "2026-12-10T22:23:37Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5998123023?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5979866472",
+    "title": "Deputy Team Leader",
+    "company": "Jupiter Hospital",
+    "location": "India",
+    "date": "2026-11-26T22:24:35Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5979866472?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5945062160",
+    "title": "Industrial Staff Nurse",
+    "company": "Happiest Resume",
+    "location": "India",
+    "date": "2026-10-29T07:41:04Z",
+    "salary_min": 30000.0,
+    "salary_max": 100000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5945062160?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5979233387",
+    "title": "Staff Nurse",
+    "company": "Happiest Resume",
+    "location": "Visakhapatnam, Andhra Pradesh",
+    "date": "2026-11-26T12:38:27Z",
+    "salary_min": 30000.0,
+    "salary_max": 100000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5979233387?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5984088065",
+    "title": "Industrial Staff Nurse",
+    "company": "Happiest Resume",
+    "location": "Bangalore, Karnataka",
+    "date": "2026-12-01T12:41:41Z",
+    "salary_min": 30000.0,
+    "salary_max": 100000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5984088065?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5994804352",
+    "title": "Nurse Manager",
+    "company": "Jupiter Hospital",
+    "location": "India",
+    "date": "2026-12-08T22:29:41Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5994804352?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5998258431",
+    "title": "STAFF NURSE",
+    "company": "Happiest Resume",
+    "location": "Davangere, Karnataka",
+    "date": "2026-12-11T00:47:17Z",
+    "salary_min": 20000.0,
+    "salary_max": 100000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5998258431?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5955041576",
+    "title": "Experienced BAMS ICU RMO (PGDEMS preferred)",
+    "company": "Medoralink",
+    "location": "Ghaziabad, Uttar Pradesh",
+    "date": "2026-11-06T08:53:57Z",
+    "salary_min": 480000.0,
+    "salary_max": 840000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5955041576?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5962476762",
+    "title": "Consultant Gynaecologist for Uttarakhand",
+    "company": "Medoralink",
+    "location": "Roorkee, Haridwar",
+    "date": "2026-11-12T09:33:26Z",
+    "salary_min": 2400000.0,
+    "salary_max": 3600000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5962476762?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5983247951",
+    "title": "Talent Acquisition Executive - SSO Hospital, Mumbai",
+    "company": "2070Health",
+    "location": "India",
+    "date": "2026-11-30T14:15:38Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5983247951?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5983333803",
+    "title": "Talent Acquisition Executive - SSO Hospital, Mumbai",
+    "company": "2070Health",
+    "location": "Mumbai, Maharashtra",
+    "date": "2026-11-30T18:17:21Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5983333803?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5949469124",
+    "title": "Support Medical Services",
+    "company": "Financial Services",
+    "location": "India",
+    "date": "2026-11-01T21:16:18Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5949469124?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5998154373",
+    "title": "Business Executive",
+    "company": "USV",
+    "location": "Delhi, India",
+    "date": "2026-12-10T22:34:11Z",
+    "salary_min": 300000.0,
+    "salary_max": 771857.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5998154373?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5966111932",
+    "title": "Area Sales Manager",
+    "company": "Becton Dickinson Medical Devices",
+    "location": "India",
+    "date": "2026-11-14T22:37:21Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5966111932?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5966623407",
+    "title": "Area Sales Manager",
+    "company": "BD",
+    "location": "Chennai, Tamil Nadu",
+    "date": "2026-11-15T12:32:56Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5966623407?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5984912879",
+    "title": "Scientific Officer-Lab services",
+    "company": "MHC",
+    "location": "India",
+    "date": "2026-12-01T22:29:26Z",
+    "salary_min": 2280000.0,
+    "salary_max": 3600000.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5984912879?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5998140064",
+    "title": "30005844 - BE - Centra - Bijapur",
+    "company": "USV",
+    "location": "Bijapur, Karnataka",
+    "date": "2026-12-10T22:28:44Z",
+    "salary_min": 300000.0,
+    "salary_max": 771857.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5998140064?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5986465816",
+    "title": "30000987 - BE - Hyd. - Centra",
+    "company": "USV",
+    "location": "Hyderabad, Telangana",
+    "date": "2026-12-02T22:10:27Z",
+    "salary_min": 300000.0,
+    "salary_max": 771857.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5986465816?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5994789310",
+    "title": "30007192 - BE - Calicut HQ - Guardian",
+    "company": "USV",
+    "location": "Kozhikode, Kerala",
+    "date": "2026-12-08T22:12:52Z",
+    "salary_min": 300000.0,
+    "salary_max": 771857.0,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5994789310?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5992549419",
+    "title": "Junior Coordinator - Infection Control",
+    "company": "Jupiter Hospital",
+    "location": "India",
+    "date": "2026-12-06T22:07:58Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5992549419?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5981950393",
+    "title": "Safety Data Coordinator - Gurugram / Hyderabad (Only 1 to 2 years)",
+    "company": "Syneos Health",
+    "location": "India",
+    "date": "2026-11-28T22:36:59Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5981950393?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
     "id": "5993509283",
     "title": "Registered Nurse",
     "company": "Jupiter Hospital",
@@ -166,7 +530,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5993509283?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5968976127",
@@ -179,7 +543,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5968976127?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5980916681",
@@ -192,7 +556,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5980916681?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5973486353",
@@ -205,7 +569,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5973486353?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5977110099",
@@ -231,7 +595,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5969730860?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5940947477",
@@ -244,7 +608,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5940947477?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5999930059",
@@ -257,7 +621,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5999930059?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5982605879",
@@ -270,7 +634,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5982605879?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5928019500",
@@ -283,7 +647,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5928019500?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5963566049",
@@ -296,7 +660,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5963566049?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5961708951",
@@ -309,7 +673,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5961708951?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5969793539",
@@ -322,7 +686,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5969793539?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5976511524",
@@ -348,7 +712,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5944001627?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5992909907",
@@ -361,7 +725,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5992909907?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5991141422",
@@ -374,7 +738,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5991141422?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5927394813",
@@ -387,20 +751,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5927394813?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
-  },
-  {
-    "id": "5999935923",
-    "title": "Nursing Officer - Nursing",
-    "company": "Apollo Group",
-    "location": "India",
-    "date": "2026-12-11T22:27:22Z",
-    "salary_min": 200000.0,
-    "salary_max": 500000.0,
-    "salary_is_predicted": false,
-    "currency": "INR",
-    "url": "https://www.adzuna.in/details/5999935923?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5999936687",
@@ -413,7 +764,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5999936687?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5985679502",
@@ -426,7 +777,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5985679502?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5985807305",
@@ -439,7 +790,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5985807305?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5998151514",
@@ -465,7 +816,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5998101397?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5986177485",
@@ -517,7 +868,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5978622960?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "6001181650",
@@ -569,7 +920,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5966071603?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5991323796",
@@ -582,7 +933,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5991323796?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5998158254",
@@ -689,45 +1040,6 @@
     "is_relevant": false
   },
   {
-    "id": "5998123023",
-    "title": "Team Leader",
-    "company": "Jupiter Hospital",
-    "location": "India",
-    "date": "2026-12-10T22:23:37Z",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": false,
-    "currency": "INR",
-    "url": "https://www.adzuna.in/details/5998123023?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
-  },
-  {
-    "id": "5979866472",
-    "title": "Deputy Team Leader",
-    "company": "Jupiter Hospital",
-    "location": "India",
-    "date": "2026-11-26T22:24:35Z",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": false,
-    "currency": "INR",
-    "url": "https://www.adzuna.in/details/5979866472?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
-  },
-  {
-    "id": "5976273992",
-    "title": "Nurse Coordinator",
-    "company": "Jupiter Hospital",
-    "location": "India",
-    "date": "2026-11-23T22:45:37Z",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": false,
-    "currency": "INR",
-    "url": "https://www.adzuna.in/details/5976273992?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
-  },
-  {
     "id": "5991341055",
     "title": "Staff Nurse",
     "company": "Jupiter Hospital",
@@ -738,7 +1050,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5991341055?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5992563390",
@@ -751,6 +1063,6 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5992563390?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   }
 ]

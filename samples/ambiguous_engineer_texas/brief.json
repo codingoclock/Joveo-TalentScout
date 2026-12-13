@@ -1,20 +1,20 @@
 {
   "request": {
     "raw_request": "Engineer, Texas",
-    "role": "Software Engineering",
-    "location": "Austin",
+    "role": "Software Engineer",
+    "location": "Austin, Texas",
     "country_code": "us",
     "seniority": null,
     "work_mode": null,
     "currency": "USD"
   },
-  "summary": "The Austin talent market for Software Engineering reflects robust activity, supported by 254 relevant postings across 129 distinct employers. Note that compensation insights are based on a disclosed count of 50 postings, representing a 19.7% disclosure share.",
+  "summary": "The Software Engineer market in Austin, Texas shows an estimated ~1017 relevant open roles across 130 distinct employers. Disclosed annual pay (50 postings, 20% of relevant) has a median of 169,050 USD (middle 50%: 142,906–186,375). Overall hiring outlook is Hard to fill.",
   "insights": [
     {
       "dimension": "demand",
-      "finding": "Demand is high in Austin with 249 postings in the last 30 days and 167 postings in the last 14 days, indicating rapid hiring velocity.",
+      "finding": "256 of 260 fetched postings (98.5%) are relevant, with 169 (66.0%) posted in the last 14 days.",
       "confidence": "High",
-      "posting_count": 254,
+      "posting_count": 256,
       "posting_ids": [
         "5996272974",
         "5996272946",
@@ -165,6 +165,7 @@
         "5978625867",
         "5979138571",
         "5969663891",
+        "5996890207",
         "5995631246",
         "5966741864",
         "5999925920",
@@ -212,6 +213,7 @@
         "5970527524",
         "5998054493",
         "5965659009",
+        "5994797191",
         "5996233791",
         "5977499659",
         "5989968737",
@@ -274,7 +276,7 @@
     },
     {
       "dimension": "compensation",
-      "finding": "Salaries range from a minimum of $90,000 to a maximum of $520,000, with a median of $169,050 and a p75 of $186,375.",
+      "finding": "Disclosed annual pay (50 postings, 20% of relevant) has a median of 169,050 USD (middle 50%: 142,906–186,375).",
       "confidence": "High",
       "posting_count": 50,
       "posting_ids": [
@@ -332,64 +334,34 @@
     },
     {
       "dimension": "skills",
-      "finding": "Top skills requested in the market include AI at 22.0%, Java at 5.1%, C++ at 3.9%, Python at 3.9%, and Linux at 2.8%.",
+      "finding": "Most requested skills in snippets: AI (10.2%), Java (5.1%), C++ (3.9%), Python (3.9%), Linux (2.7%).",
       "confidence": "Medium",
-      "posting_count": 56,
+      "posting_count": 26,
       "posting_ids": [
-        "5964988857",
         "5966884107",
-        "5966895741",
-        "5968756436",
         "5969040409",
-        "5969663891",
         "5971847751",
         "5972313402",
         "5972747551",
-        "5975255766",
         "5977895373",
-        "5979138571",
         "5979854781",
         "5980479700",
-        "5980531765",
-        "5981891270",
         "5982311045",
-        "5983862005",
         "5984912786",
         "5985324344",
-        "5988225894",
         "5988241029",
         "5989355920",
-        "5989972318",
         "5990088318",
         "5990680432",
         "5991231302",
         "5991316865",
-        "5991316867",
         "5992197388",
-        "5992220861",
-        "5993502129",
         "5993502160",
-        "5993502250",
-        "5993502319",
-        "5993502328",
-        "5993502454",
-        "5993502878",
-        "5993502915",
-        "5993502921",
-        "5993502930",
-        "5993502952",
-        "5994795492",
-        "5995042698",
         "5995633171",
         "5996259291",
         "5996272929",
-        "5996272946",
-        "5996272974",
         "5998070658",
         "5998245641",
-        "5999028462",
-        "5999230667",
-        "6000935031",
         "6001439415",
         "6002542882"
       ]
@@ -406,7 +378,7 @@
       "p75": 186375.0,
       "max_disclosed": 520000.0,
       "disclosed_count": 50,
-      "disclosed_share": 0.1969
+      "disclosed_share": 0.1953
     },
     "salary_band_note": "",
     "top_skills": [
@@ -415,31 +387,32 @@
       "C++",
       "Python",
       "Linux",
-      "C",
-      "Salesforce"
+      "Salesforce",
+      "4G LTE"
     ]
   },
   "outlook": {
     "rating": "Hard to fill",
-    "reason": "Large estimated active market (~1011 relevant roles) with 65.8% posted in the last 14 days indicates sustained competition for talent."
+    "reason": "Large estimated active market (~1017 relevant roles) with 66% posted in the last 14 days indicates sustained competition for talent."
   },
   "run_notes": {
     "questions_asked": [
-      "What specific type of engineering role are you looking for (e.g., Software, Mechanical, Civil)?",
-      "Which city or region in Texas should this role be based in?"
+      "What specific type of engineer are you looking to hire?",
+      "Which city in Texas should this role be located in?"
     ],
     "answers_given": {
-      "What specific type of engineering role are you looking for (e.g., Software, Mechanical, Civil)?": "Software Engineering",
-      "Which city or region in Texas should this role be based in?": "Austin"
+      "What specific type of engineer are you looking to hire?": "Software Engineering",
+      "Which city in Texas should this role be located in?": "Austin"
     },
     "postings_fetched": 260,
-    "postings_analysed": 254,
+    "postings_analysed": 256,
     "broaden_steps": [],
     "assumptions": [
       "Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.",
-      "Estimated relevant market (~1,011) = primary title 'Software Engineer' total_count (1,040) x primary query relevant share (97.2%).",
+      "Estimated relevant market (~1,017) = primary title 'Software Engineer' total_count (1,040) x primary query relevant share (97.8%).",
       "Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.",
-      "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium."
+      "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium.",
+      "LLM brief draft invented ungrounded numbers (['10.1']); used deterministic template."
     ],
     "errors": []
   }

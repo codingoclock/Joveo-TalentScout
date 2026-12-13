@@ -8,13 +8,13 @@
     "work_mode": null,
     "currency": "INR"
   },
-  "summary": "The talent market for Data Analyst roles in Bangalore shows moderate-to-active hiring with 79 relevant postings across 63 distinct employers. Note that compensation confidence is low with only 5 disclosed salaries available.",
+  "summary": "The market for Data Analyst roles in Bangalore shows moderate-to-active activity with 86 relevant postings across 67 distinct employers. Note that compensation confidence is low due to a limited disclosed count of only 5 postings.",
   "insights": [
     {
       "dimension": "demand",
-      "finding": "Demand is steady with 79 relevant postings in the last 30 days, including 28 postings in the last 7 days.",
+      "finding": "Demand is active with 86 relevant roles identified, all posted within the last 30 days.",
       "confidence": "Medium",
-      "posting_count": 79,
+      "posting_count": 86,
       "posting_ids": [
         "5969568911",
         "5983734064",
@@ -69,37 +69,44 @@
         "5994272064",
         "5996267978",
         "5999171090",
+        "5983333916",
+        "5998119869",
+        "5989225267",
+        "5989815714",
         "5979867013",
+        "5989807319",
         "5964769841",
         "5978634946",
         "5966103129",
         "5988259882",
         "5989225523",
+        "5990725273",
         "5999938052",
         "5990727962",
+        "5988869392",
+        "5991347456",
         "5987462458",
-        "5989549926",
-        "5990725336",
         "5985668066",
         "5998138358",
         "5989790458",
         "5970521178",
         "5996267281",
+        "5990729497",
         "5969969080",
         "5998119922",
         "5997830362",
-        "6001443804",
         "5966625143",
         "5967963685",
         "5994826359",
+        "5992568452",
+        "5973691871",
         "6000817528",
-        "5971863780",
-        "5991074330"
+        "5971863780"
       ]
     },
     {
       "dimension": "compensation",
-      "finding": "Disclosed annual salaries range from 600,000 INR to 1,950,000 INR with a median of 1,450,000 INR based on 5 disclosed postings.",
+      "finding": "Based on a disclosed count of 5 postings, the median annual salary is 1,450,000 INR with a p25 of 1,100,000 INR and a p75 of 1,600,000 INR.",
       "confidence": "Low",
       "posting_count": 5,
       "posting_ids": [
@@ -112,17 +119,18 @@
     },
     {
       "dimension": "skills",
-      "finding": "The top 5 skills in demand are AI at 11.4%, SQL at 6.3%, Power BI at 3.8%, Python at 2.5%, and Azure at 1.3%.",
-      "confidence": "Low",
-      "posting_count": 9,
+      "finding": "The top required skills are AI (11.6%), SQL (5.8%), Power BI (3.5%), GIS (2.3%), and Python (2.3%).",
+      "confidence": "Medium",
+      "posting_count": 10,
       "posting_ids": [
         "5965395340",
         "5966625143",
         "5973111570",
         "5978647204",
         "5985833675",
-        "5987239980",
+        "5987835937",
         "5988869388",
+        "5988869392",
         "5988869393",
         "5994826359"
       ]
@@ -139,32 +147,32 @@
       "p75": 1600000.0,
       "max_disclosed": 1950000.0,
       "disclosed_count": 5,
-      "disclosed_share": 0.0633
+      "disclosed_share": 0.0581
     },
     "salary_band_note": "",
     "top_skills": [
       "AI",
       "SQL",
       "Power BI",
+      "GIS",
       "Python",
       "Azure",
-      "DAX",
-      "Databricks"
+      "DAX"
     ]
   },
   "outlook": {
     "rating": "Competitive",
-    "reason": "Moderate-to-active demand (~82 estimated relevant roles across 63 distinct employers) creates a competitive hiring environment."
+    "reason": "Moderate-to-active demand (~88 estimated relevant roles across 67 distinct employers) creates a competitive hiring environment."
   },
   "run_notes": {
     "questions_asked": [],
     "answers_given": {},
     "postings_fetched": 193,
-    "postings_analysed": 79,
+    "postings_analysed": 86,
     "broaden_steps": [],
     "assumptions": [
       "Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.",
-      "Estimated relevant market (~82) = primary title 'Data Analyst' total_count (198) x primary query relevant share (41.4%).",
+      "Estimated relevant market (~88) = primary title 'Data Analyst' total_count (198) x primary query relevant share (44.5%).",
       "Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.",
       "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium."
     ],

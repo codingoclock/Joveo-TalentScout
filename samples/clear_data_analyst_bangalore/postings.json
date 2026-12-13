@@ -699,7 +699,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5983333916?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5998119869",
@@ -712,7 +712,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5998119869?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5989225267",
@@ -725,7 +725,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5989225267?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5989815714",
@@ -738,7 +738,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5989815714?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5979867013",
@@ -764,7 +764,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5989807319?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5964769841",
@@ -1193,7 +1193,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5990725273?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5980688134",
@@ -1310,7 +1310,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5988869392?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5988869389",
@@ -1339,45 +1339,6 @@
     "is_relevant": false
   },
   {
-    "id": "6000792623",
-    "title": "Senior Data Scientist",
-    "company": "ADM",
-    "location": "Bangalore, Karnataka",
-    "date": "2026-12-12T12:42:23Z",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": false,
-    "currency": "INR",
-    "url": "https://www.adzuna.in/details/6000792623?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
-  },
-  {
-    "id": "5968976431",
-    "title": "SMSTR97 - Senior Analyst",
-    "company": "Smartstream Limited",
-    "location": "Bangalore, Karnataka",
-    "date": "2026-11-17T18:14:42Z",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": false,
-    "currency": "INR",
-    "url": "https://www.adzuna.in/details/5968976431?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
-  },
-  {
-    "id": "5967512086",
-    "title": "Sr Data Scientist- MarTech",
-    "company": "Target",
-    "location": "Bangalore, Karnataka",
-    "date": "2026-11-16T12:36:43Z",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": false,
-    "currency": "INR",
-    "url": "https://www.adzuna.in/details/5967512086?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
-  },
-  {
     "id": "5991347456",
     "title": "Consultant - Environmental",
     "company": "WSP",
@@ -1388,7 +1349,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5991347456?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5995667797",
@@ -1492,7 +1453,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5989549926?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5990725336",
@@ -1505,7 +1466,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5990725336?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5985668066",
@@ -1843,7 +1804,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5990729497?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5981921956",
@@ -1856,6 +1817,19 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5981921956?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5967512086",
+    "title": "Sr Data Scientist- MarTech",
+    "company": "Target",
+    "location": "Bangalore, Karnataka",
+    "date": "2026-11-16T12:36:43Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5967512086?utm_medium=api&utm_source=6af104aa",
     "is_relevant": false
   },
   {
@@ -1934,6 +1908,19 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/6002068519?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "6000792623",
+    "title": "Senior Data Scientist",
+    "company": "ADM",
+    "location": "Bangalore, Karnataka",
+    "date": "2026-12-12T12:42:23Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/6000792623?utm_medium=api&utm_source=6af104aa",
     "is_relevant": false
   },
   {
@@ -2116,7 +2103,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/6001443804?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5998125029",
@@ -2129,6 +2116,19 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5998125029?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": false
+  },
+  {
+    "id": "5968976431",
+    "title": "SMSTR97 - Senior Analyst",
+    "company": "Smartstream Limited",
+    "location": "Bangalore, Karnataka",
+    "date": "2026-11-17T18:14:42Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5968976431?utm_medium=api&utm_source=6af104aa",
     "is_relevant": false
   },
   {
@@ -2363,7 +2363,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5992568452?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5974343697",
@@ -2415,7 +2415,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5973691871?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": false
+    "is_relevant": true
   },
   {
     "id": "5984903578",
@@ -2493,7 +2493,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5991074330?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5999169974",

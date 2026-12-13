@@ -3,35 +3,35 @@
 **Target Currency:** INR
 
 ## Executive Summary
-The talent market for Data Analyst roles in Bangalore shows moderate-to-active hiring with 79 relevant postings across 63 distinct employers. Note that compensation confidence is low with only 5 disclosed salaries available.
+The market for Data Analyst roles in Bangalore shows moderate-to-active activity with 86 relevant postings across 67 distinct employers. Note that compensation confidence is low due to a limited disclosed count of only 5 postings.
 
 ## Hiring Outlook: **Competitive**
-Moderate-to-active demand (~82 estimated relevant roles across 63 distinct employers) creates a competitive hiring environment.
+Moderate-to-active demand (~88 estimated relevant roles across 67 distinct employers) creates a competitive hiring environment.
 
 ## Market Insights
-- **Demand** (`Confidence: Medium` | `n=79`): Demand is steady with 79 relevant postings in the last 30 days, including 28 postings in the last 7 days.
-- **Compensation** (`Confidence: Low` | `n=5`): Disclosed annual salaries range from 600,000 INR to 1,950,000 INR with a median of 1,450,000 INR based on 5 disclosed postings.
-- **Skills** (`Confidence: Low` | `n=9`): The top 5 skills in demand are AI at 11.4%, SQL at 6.3%, Power BI at 3.8%, Python at 2.5%, and Azure at 1.3%.
+- **Demand** (`Confidence: Medium` | `n=86`): Demand is active with 86 relevant roles identified, all posted within the last 30 days.
+- **Compensation** (`Confidence: Low` | `n=5`): Based on a disclosed count of 5 postings, the median annual salary is 1,450,000 INR with a p25 of 1,100,000 INR and a p75 of 1,600,000 INR.
+- **Skills** (`Confidence: Medium` | `n=10`): The top required skills are AI (11.6%), SQL (5.8%), Power BI (3.5%), GIS (2.3%), and Python (2.3%).
 
 ## Key Metrics (Computed in Python)
-- **Relevant Postings:** 79 / 193 fetched (40.9%)
-- **Estimated Relevant Market:** ~82 (Estimated relevant market (~82) = primary title 'Data Analyst' total_count (198) x primary query relevant share (41.4%).)
-- **Recency (7d / 14d / 30d):** 28 (35.4%) / 54 (68.3%) / 79 (100.0%)
-- **Distinct Employers:** 63 (Top: Eurofins GSC IT DC (3), Target (3), MiQ (3), Smiths Detection (2), India’s first online school (2))
+- **Relevant Postings:** 86 / 193 fetched (44.6%)
+- **Estimated Relevant Market:** ~88 (Estimated relevant market (~88) = primary title 'Data Analyst' total_count (198) x primary query relevant share (44.5%).)
+- **Recency (7d / 14d / 30d):** 29 (33.7%) / 60 (69.8%) / 86 (100.0%)
+- **Distinct Employers:** 67 (Top: Eurofins GSC IT DC (4), Target (4), MiQ (3), Smiths Detection (2), India’s first online school (2))
 
 ## Recommendations
 - **Recommended Job Title:** Data Analyst
-- **Salary Band (INR, annual):** Median 1,450,000 | Middle 50% 1,100,000–1,600,000 (Disclosed in 5 postings, 6.3%) — *Low confidence: only 5 disclosed salaries*
-- **Top Skills for Job Description:** AI, SQL, Power BI, Python, Azure, DAX, Databricks
+- **Salary Band (INR, annual):** Median 1,450,000 | Middle 50% 1,100,000–1,600,000 (Disclosed in 5 postings, 5.8%) — *Low confidence: only 5 disclosed salaries*
+- **Top Skills for Job Description:** AI, SQL, Power BI, GIS, Python, Azure, DAX
 
 ## Run Notes
-- **Postings Fetched / Analysed:** 193 / 79
+- **Postings Fetched / Analysed:** 193 / 86
 - **Clarification Questions Asked:** None
 - **Clarification Answers:** None
 - **Broaden Steps:** 0
 - **Assumptions & Limitations:**
   - Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.
-  - Estimated relevant market (~82) = primary title 'Data Analyst' total_count (198) x primary query relevant share (41.4%).
+  - Estimated relevant market (~88) = primary title 'Data Analyst' total_count (198) x primary query relevant share (44.5%).
   - Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.
   - Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium.
 

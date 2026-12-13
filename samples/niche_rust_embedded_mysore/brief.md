@@ -31,7 +31,7 @@ Provisional: evidence is insufficient (0 relevant postings); market difficulty c
 - **Broaden Steps:** 2
 - **Assumptions & Limitations:**
   - Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.
-  - Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Embedded Software Engineer - Rust', 'Firmware Engineer (Rust)'] and max_days_old=30->60.
+  - Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Embedded Rust Developer', 'Firmware Engineer - Rust'] and max_days_old=30->60.
   - Broaden step 2: widened location from 'Mysore, India' to country-wide (in) and relaxed seniority filter.
   - N/A (primary title query returned 0 results; search was broadened (2x)).
   - Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.
