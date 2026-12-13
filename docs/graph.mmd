@@ -1,0 +1,33 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	intake(intake)
+	assess_clarity(assess_clarity)
+	ask_user(ask_user)
+	plan_search(plan_search)
+	fetch(fetch)
+	extract_batch(extract_batch)
+	evaluate_coverage(evaluate_coverage)
+	broaden(broaden)
+	compute_stats(compute_stats)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> intake;
+	ask_user --> assess_clarity;
+	assess_clarity -.-> ask_user;
+	assess_clarity -.-> plan_search;
+	broaden --> fetch;
+	evaluate_coverage -.-> broaden;
+	evaluate_coverage -.-> compute_stats;
+	extract_batch --> evaluate_coverage;
+	fetch -.-> evaluate_coverage;
+	fetch -.-> extract_batch;
+	intake --> assess_clarity;
+	plan_search --> fetch;
+	compute_stats --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
