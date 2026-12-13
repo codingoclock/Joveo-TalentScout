@@ -8,57 +8,104 @@
     "work_mode": null,
     "currency": "INR"
   },
-  "summary": "The talent market for Nurse in Pune shows limited visibility with only 5 relevant postings found out of 291 fetched. Additionally, compensation confidence is low because only 1 salary was disclosed.",
+  "summary": "The market for Nurse in Pune shows active recruitment across 16 distinct employers with 34 relevant postings analyzed. Note that compensation confidence is low, as salary data is disclosed in only 9 postings.",
   "insights": [
     {
       "dimension": "demand",
-      "finding": "Demand is concentrated across 5 distinct employers including Apollo Group, Fresenius Medical Care, and EXL, with all 5 relevant postings appearing in the last 30 days.",
-      "confidence": "Low",
-      "posting_count": 5,
+      "finding": "Recruitment activity is steady, with 8 postings added in the last 7 days and 28 postings added in the last 30 days.",
+      "confidence": "High",
+      "posting_count": 34,
       "posting_ids": [
-        "5980461051",
         "5972575017",
-        "5970900924",
-        "5987836111",
-        "5986461363"
+        "5980461051",
+        "5993509283",
+        "5968976127",
+        "5980916681",
+        "5973486353",
+        "5977110099",
+        "5969730860",
+        "5940947477",
+        "5999930059",
+        "5982605879",
+        "5928019500",
+        "5963566049",
+        "5961708951",
+        "5969793539",
+        "5944001627",
+        "5992909907",
+        "5991141422",
+        "5927394813",
+        "5999935923",
+        "5999936687",
+        "5985679502",
+        "5985807305",
+        "5998101397",
+        "5986177485",
+        "5978622960",
+        "6001181650",
+        "5978299110",
+        "5966071603",
+        "5991323796",
+        "5980687919",
+        "5976273992",
+        "5991341055",
+        "5992563390"
       ]
     },
     {
       "dimension": "compensation",
-      "finding": "Compensation data is currently insufficient to establish a reliable market band, as only 1 salary figure was disclosed across the relevant listings.",
+      "finding": "Disclosed annual salaries range from a minimum of 350,000 INR to a maximum of 3,900,000 INR, with a median of 600,000 INR.",
       "confidence": "Low",
-      "posting_count": 1,
+      "posting_count": 9,
       "posting_ids": [
-        "5986461363"
+        "5980916681",
+        "5928019500",
+        "5961708951",
+        "5999935923",
+        "5999936687",
+        "5985679502",
+        "5998101397",
+        "5978622960",
+        "5991323796"
       ]
     },
     {
       "dimension": "skills",
-      "finding": "Top required skills data is currently unavailable due to insufficient descriptive detail across the analyzed postings.",
+      "finding": "Specific skill data is currently unavailable, resulting in a low confidence rating for this dimension.",
       "confidence": "Low",
       "posting_count": 0,
       "posting_ids": []
     }
   ],
   "recommendations": {
-    "job_title": "Staff Nurse",
-    "salary_band": null,
-    "salary_band_note": "Fewer than 5 disclosed non-predicted salaries (1 found across 5 relevant postings); salary band omitted.",
+    "job_title": "Nurse",
+    "salary_band": {
+      "currency": "INR",
+      "period": "annual",
+      "min_disclosed": 350000.0,
+      "p25": 420000.0,
+      "median": 600000.0,
+      "p75": 2160000.0,
+      "max_disclosed": 3900000.0,
+      "disclosed_count": 9,
+      "disclosed_share": 0.2647
+    },
+    "salary_band_note": "",
     "top_skills": []
   },
   "outlook": {
-    "rating": "Hard to fill",
-    "reason": "Provisional: evidence is insufficient (5 relevant postings); market difficulty cannot be reliably confirmed."
+    "rating": "Favourable",
+    "reason": "Contained employer demand (~2 estimated relevant roles, 16 distinct employers) suggests a favourable market."
   },
   "run_notes": {
     "questions_asked": [],
     "answers_given": {},
-    "postings_fetched": 291,
-    "postings_analysed": 5,
+    "postings_fetched": 58,
+    "postings_analysed": 34,
     "broaden_steps": [
       {
         "broaden_step": 1,
-        "action": "Broaden step 1: expanded title_variants=['Staff Nurse', 'Registered Nurse', 'Nurse', 'Clinical Nurse'] and max_days_old=30->60."
+        "action": "Broaden step 1: expanded title_variants=['Nurse', 'Staff Nurse', 'Registered Nurse'] and max_days_old=30->60."
       },
       {
         "broaden_step": 2,
@@ -67,12 +114,11 @@
     ],
     "assumptions": [
       "Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.",
-      "Broaden step 1: expanded title_variants=['Staff Nurse', 'Registered Nurse', 'Nurse', 'Clinical Nurse'] and max_days_old=30->60.",
+      "Broaden step 1: expanded title_variants=['Nurse', 'Staff Nurse', 'Registered Nurse'] and max_days_old=30->60.",
       "Broaden step 2: widened location from 'Pune' to country-wide (in) and relaxed seniority filter.",
-      "Estimated relevant market (~2) = primary title 'Staff Nurse' total_count (3) x primary query relevant share (66.7%); search was broadened (2x).",
+      "Estimated relevant market (~2) = primary title 'Nurse' total_count (10) x primary query relevant share (20.0%); search was broadened (2x).",
       "Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.",
-      "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium.",
-      "Only 5 relevant postings found (< MIN_RELEVANT=30) after 2 broaden step(s); continuing with available data."
+      "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium."
     ],
     "errors": []
   }
