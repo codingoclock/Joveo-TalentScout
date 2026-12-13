@@ -292,6 +292,7 @@ def compute_outlook(
     recency_share_14d: float,
     distinct_employers: int,
     relevant_count: int,
+    broaden_count: int = 0,
     had_api_error: bool = False,
 ) -> Outlook:
     """Determine Hiring Outlook deterministically from market size, recency, and employer breadth."""
@@ -324,9 +325,16 @@ def compute_outlook(
             "creates a competitive hiring environment."
         )
     else:
-        rating = "Favourable"
         mkt_part = f"~{estimated_market} estimated relevant roles" if estimated_market is not None else f"{relevant_count} relevant postings"
-        reason = f"Contained employer demand ({mkt_part}, {distinct_employers} distinct employers) suggests a favourable market."
+        if broaden_count > 0:
+            rating = "Competitive"
+            reason = (
+                f"Search required broadening ({broaden_count}x) to gather sufficient postings "
+                f"({mkt_part}, {distinct_employers} distinct employers), indicating constrained local supply."
+            )
+        else:
+            rating = "Favourable"
+            reason = f"Contained employer demand ({mkt_part}, {distinct_employers} distinct employers) suggests a favourable market."
 
     return Outlook(rating=rating, reason=reason)
 
@@ -369,13 +377,17 @@ def compute_market_stats(
         p_rel = sum(1 for pid in p_ids if pid in relevant_id_set)
         p_share = p_rel / len(p_ids)
         est = round(p_total * p_share)
-        if est > 0:
+        if est > 0 and est >= relevant_count:
             estimated_market = est
             broaden_suffix = f"; search was broadened ({broaden_count}x)" if broaden_count > 0 else ""
             title_lbl = f"'{primary_title}' " if primary_title else ""
             market_estimate_note = (
                 f"Estimated relevant market (~{est:,}) = primary title {title_lbl}total_count ({p_total:,}) "
                 f"x primary query relevant share ({p_share:.1%}){broaden_suffix}."
+            )
+        elif est > 0:
+            market_estimate_note = (
+                f"N/A (primary query estimate ~{est:,} is below broadened relevant_count={relevant_count})."
             )
         else:
             market_estimate_note = "N/A (0% of primary title query results were relevant)."
@@ -499,6 +511,7 @@ def compute_market_stats(
         recency_share_14d=share_14d,
         distinct_employers=distinct_employers,
         relevant_count=relevant_count,
+        broaden_count=broaden_count,
         had_api_error=had_api_error,
     )
     notes.append("Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.")

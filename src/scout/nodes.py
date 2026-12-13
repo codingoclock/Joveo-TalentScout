@@ -453,6 +453,7 @@ def route_after_fetch(state: ScoutState) -> list[Send] | str:
     req = state["hiring_request"]
     role = req.role if req else state["raw_request"]
     location = req.location if req else ""
+    country_code = req.country_code if req else ""
     seniority = req.seniority if req else None
     work_mode = req.work_mode if req else None
 
@@ -466,6 +467,7 @@ def route_after_fetch(state: ScoutState) -> list[Send] | str:
                     "batch": chunk,
                     "role": role,
                     "location": location,
+                    "country_code": country_code,
                     "seniority": seniority,
                     "work_mode": work_mode,
                 },
@@ -479,6 +481,7 @@ def extract_batch(batch_state: dict[str, Any]) -> dict[str, Any]:
     batch: list[Posting] = batch_state["batch"]
     role: str = batch_state["role"]
     location: str = batch_state["location"]
+    country_code: str = batch_state.get("country_code", "")
     seniority: str | None = batch_state.get("seniority")
     work_mode: str | None = batch_state.get("work_mode")
     valid_ids = {p.id for p in batch}
@@ -495,15 +498,17 @@ def extract_batch(batch_state: dict[str, Any]) -> dict[str, Any]:
     )
 
     items_text = "\n".join(
-        f"- id={p.id} | title={p.title} | company={p.company} | snippet={p.description[:400]}"
+        f"- id={p.id} | title={p.title} | company={p.company} | loc={p.location} | snippet={p.description[:400]}"
         for p in batch
     )
     prompt = (
-        f"Evaluate these job postings for target role '{role}' in '{location}'.\n"
+        f"Evaluate these job postings for target role '{role}' in '{location}' (country_code='{country_code}').\n"
         f"{constraint_line}"
         "For each posting:\n"
         "1. Set posting_id to the exact id provided.\n"
-        "2. Set is_relevant=True if the job matches the target role, else False.\n"
+        f"2. Set is_relevant=True ONLY if the job matches the target role AND its actual work location is inside "
+        f"country_code='{country_code}'. Reject overseas recruitment ads (e.g., UK/NHS, US, or Gulf jobs advertised in India) "
+        "even if the listing location field names a local city.\n"
         "3. Extract ONLY concrete technical skills, tools, languages, frameworks, and platforms "
         "mentioned in title or snippet (e.g., SQL, Python, Excel, Power BI, DAX, Tableau, AWS, Java, C++, Docker, Kubernetes). "
         "Do NOT extract the job role name (e.g., 'Data Analytics' for Data Analyst), generic phrases ('Reporting', 'Automation'), "
@@ -648,11 +653,13 @@ def generate_brief(state: ScoutState) -> dict[str, Any]:
         errors=list(state.get("errors", [])),
     )
 
+    broaden_count = state.get("broaden_count", 0)
     brief, updated_assumptions = build_market_brief(
         req=req,
         stats=stats,
         run_notes=run_notes,
         assumptions=list(state.get("assumptions", [])),
+        broaden_count=broaden_count,
     )
-    md = render_brief_markdown(brief, stats=stats)
+    md = render_brief_markdown(brief, stats=stats, broaden_count=broaden_count)
     return {"brief": brief, "brief_markdown": md, "assumptions": updated_assumptions}

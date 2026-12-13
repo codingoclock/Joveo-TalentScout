@@ -372,3 +372,70 @@ def test_client_formatting_percentages_currency_and_top5_skills(monkeypatch: pyt
     assert "Median 110,000" in md
     assert "110,000.0" not in md
 
+
+def test_market_estimate_never_below_relevant_count_and_broadened_never_favourable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("template")))
+    postings = [_posting(str(i), company=f"Emp-{i % 10}") for i in range(34)]
+    exts = [PostingExtraction(posting_id=str(i), is_relevant=True) for i in range(34)]
+    stats, notes = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=10,
+        primary_total_count=10,
+        primary_posting_ids=["0", "1", "2", "3", "4"],
+        primary_title="Nurse",
+        broaden_count=2,
+        target_currency="INR",
+        now=NOW,
+    )
+    assert stats.estimated_relevant_market is None
+    assert "N/A" in stats.market_estimate_note
+    assert stats.outlook is not None
+    assert stats.outlook.rating != "Favourable"
+    assert stats.outlook.rating == "Competitive"
+
+    req = HiringRequest(raw_request="Nurse, Pune", role="Nurse", location="Pune", country_code="in", currency="INR")
+    brief, _ = build_market_brief(
+        req=req,
+        stats=stats,
+        run_notes=RunNotes(postings_fetched=34, postings_analysed=34, broaden_steps=[{"broaden_step": 1}, {"broaden_step": 2}]),
+        assumptions=notes,
+        broaden_count=2,
+    )
+    assert "Pune (broadened to India)" in brief.summary
+    md = render_brief_markdown(brief, stats=stats, broaden_count=2)
+    assert "# Talent Market Brief: Nurse — Pune (broadened to India)" in md
+
+
+def test_brief_prompt_includes_exact_number_rule(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen_prompts: list[str] = []
+
+    def fake_invoke(schema: type, prompt: Any, **kwargs: Any) -> _BriefNarrative:
+        seen_prompts.append(str(prompt))
+        return _BriefNarrative(
+            summary="The market has 12 relevant postings.",
+            demand_insight="Demand is 100.0% relevant.",
+            compensation_insight="No salary band.",
+            skills_insight="No skills.",
+            suggested_job_title="Analyst",
+            outlook_reason="Moderate demand.",
+        )
+
+    monkeypatch.setattr("scout.brief.invoke_structured", fake_invoke)
+    postings = [_posting(str(i)) for i in range(12)]
+    exts = [PostingExtraction(posting_id=str(i), is_relevant=True) for i in range(12)]
+    stats, notes = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=12,
+        target_currency="USD",
+        now=NOW,
+    )
+    req = HiringRequest(raw_request="Analyst, Austin", role="Analyst", location="Austin", country_code="us")
+    build_market_brief(req=req, stats=stats, run_notes=RunNotes(postings_fetched=12, postings_analysed=12), assumptions=notes)
+    assert any("CRITICAL NUMBER RULE" in p for p in seen_prompts)
+

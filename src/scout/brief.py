@@ -84,12 +84,40 @@ def find_invented_numbers(text: str, stats: MarketStats) -> list[str]:
     return invented
 
 
-def _template_narrative(req: HiringRequest, stats: MarketStats, outlook: Outlook) -> _BriefNarrative:
+_COUNTRY_NAMES: dict[str, str] = {
+    "in": "India",
+    "us": "United States",
+    "gb": "United Kingdom",
+    "ca": "Canada",
+    "au": "Australia",
+    "de": "Germany",
+    "fr": "France",
+    "sg": "Singapore",
+}
+
+
+def format_display_location(req: HiringRequest, broaden_count: int = 0) -> str:
+    """Format location, naming the widened area when search was broadened."""
+    if broaden_count >= 2:
+        country_name = _COUNTRY_NAMES.get(req.country_code.lower(), req.country_code.upper())
+        return f"{req.location} (broadened to {country_name})"
+    if broaden_count == 1:
+        return f"{req.location} (broadened search)"
+    return req.location
+
+
+def _template_narrative(
+    req: HiringRequest,
+    stats: MarketStats,
+    outlook: Outlook,
+    broaden_count: int = 0,
+) -> _BriefNarrative:
     """Deterministic fallback narrative when LLM fails or invents numbers."""
+    display_loc = format_display_location(req, broaden_count)
     if stats.relevant_count == 0:
         return _BriefNarrative(
             summary=(
-                f"No relevant {req.role} postings were found in {req.location} across {stats.total_fetched} "
+                f"No relevant {req.role} postings were found in {display_loc} across {stats.total_fetched} "
                 "fetched listings. Evidence is insufficient for salary or skill benchmarks; consider broadening the role or location."
             ),
             demand_insight=f"Found {stats.relevant_count} relevant postings out of {stats.total_fetched} fetched.",
@@ -122,7 +150,7 @@ def _template_narrative(req: HiringRequest, stats: MarketStats, outlook: Outlook
     )
     return _BriefNarrative(
         summary=(
-            f"The {req.role} market in {req.location} shows {mkt_str} across {stats.distinct_employers} distinct employers. "
+            f"The {req.role} market in {display_loc} shows {mkt_str} across {stats.distinct_employers} distinct employers. "
             f"{comp_str}{sal_caveat} Overall hiring outlook is {outlook.rating}."
         ),
         demand_insight=(
@@ -142,22 +170,26 @@ def build_market_brief(
     stats: MarketStats,
     run_notes: RunNotes,
     assumptions: list[str],
+    broaden_count: int = 0,
 ) -> tuple[MarketBrief, list[str]]:
     """Generate a grounded MarketBrief using LLM prose (with number-check + template fallback)."""
     outlook = stats.outlook or Outlook(rating="Favourable", reason="Insufficient data.")
     extra_assumptions = list(assumptions)
     narrative: _BriefNarrative | None = None
+    display_loc = format_display_location(req, broaden_count)
 
     if stats.relevant_count > 0:
         base_prompt = (
             "Write concise, client-ready prose for a Talent Market Brief based ONLY on these computed stats.\n"
-            "STRICT RULE: Do NOT invent any numbers, percentages, or counts. Only cite numbers present in the JSON stats below, "
-            "or describe trends qualitatively.\n"
+            "CRITICAL NUMBER RULE: Do NOT invent, round differently, truncate, or compute new numbers. "
+            "Copy exact 1-decimal percentages (e.g., 66.1%, NOT 66.15%; 1.4%, NOT 1.3%) and exact integers/medians from Computed Stats.\n"
             "FORMATTING RULES:\n"
             "- Format ALL percentages with ONE decimal place (e.g., 19.8%, 7.0%), never raw decimals like 0.1976.\n"
             "- Format ALL currency amounts with thousands separators and NO '.0' decimals (e.g., 1,525,000 INR or $169,050).\n"
             "- In skills_insight, name ONLY the top 5 skills with their 1-decimal percentage shares.\n"
             "- If compensation confidence is Low, include a clear caveat in summary with the disclosed count.\n"
+            + (f"- Search was broadened; name '{display_loc}' in summary.\n" if broaden_count > 0 else "")
+            + f"Target Location Label: {display_loc}\n"
             f"Request: {req.model_dump_json()}\n"
             f"Computed Stats: {stats.model_dump_json()}\n"
             f"Computed Outlook: {outlook.model_dump_json()}"
@@ -195,15 +227,15 @@ def build_market_brief(
                     extra_assumptions.append(
                         f"LLM brief draft invented ungrounded numbers ({invented_retry}); used deterministic template."
                     )
-                    candidate = _template_narrative(req, stats, outlook)
+                    candidate = _template_narrative(req, stats, outlook, broaden_count)
             narrative = candidate
         except Exception as exc:
             extra_assumptions.append(
                 f"LLM brief generation failed ({type(exc).__name__}); used deterministic template."
             )
-            narrative = _template_narrative(req, stats, outlook)
+            narrative = _template_narrative(req, stats, outlook, broaden_count)
     else:
-        narrative = _template_narrative(req, stats, outlook)
+        narrative = _template_narrative(req, stats, outlook, broaden_count)
 
     # Python sets every number, confidence, posting_count, posting_ids, salary_band, and outlook label
     top_skill = stats.top_skills[0] if stats.top_skills else None
@@ -263,11 +295,13 @@ def build_market_brief(
     return brief, extra_assumptions
 
 
-def render_brief_markdown(brief: MarketBrief, stats: MarketStats | None = None) -> str:
+def render_brief_markdown(brief: MarketBrief, stats: MarketStats | None = None, broaden_count: int = 0) -> str:
     """Render a MarketBrief (and optional MarketStats) into client-ready Markdown."""
     req = brief.request
+    effective_broaden = broaden_count or len(brief.run_notes.broaden_steps)
+    display_loc = format_display_location(req, effective_broaden)
     lines: list[str] = [
-        f"# Talent Market Brief: {req.role} — {req.location}",
+        f"# Talent Market Brief: {req.role} — {display_loc}",
         "",
         f"**Target Currency:** {req.currency}"
         + (f" | **Seniority:** {req.seniority}" if req.seniority else "")
