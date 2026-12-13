@@ -1,0 +1,315 @@
+"""Graph integration tests with mocked LLM and Adzuna API."""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import MagicMock
+
+import pytest
+from langchain_core.messages import AIMessage
+from langgraph.types import Command
+
+from scout.graph import build_graph
+from scout.schemas import (
+    BatchExtractionResult,
+    ClarityCheck,
+    HiringRequest,
+    Posting,
+    PostingExtraction,
+    SearchPlan,
+)
+from scout.nodes import _TitleExpansion
+
+
+def _make_posting(pid: str, title: str = "Data Analyst") -> Posting:
+    return Posting(
+        id=pid,
+        title=f"{title} {pid}",
+        company=f"Company {pid}",
+        location="Bangalore",
+        created="2026-12-01T00:00:00Z",
+        description="SQL Python Tableau",
+    )
+
+
+def test_clear_request_skips_pause(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        if schema is HiringRequest:
+            return HiringRequest(
+                raw_request="Data Analyst, Bangalore",
+                role="Data Analyst",
+                location="Bangalore",
+                country_code="in",
+                currency="INR",
+            )
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=False, reason="Clear role and city.", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Data Analyst"], location="Bangalore", country_code="in")
+        if schema is BatchExtractionResult:
+            return BatchExtractionResult(
+                extractions=[
+                    PostingExtraction(posting_id=str(i), is_relevant=True, skills=["SQL"])
+                    for i in range(35)
+                ]
+            )
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    postings = [_make_posting(str(i)) for i in range(35)]
+
+    class FakeModel:
+        def bind_tools(self, tools: list) -> "FakeModel":
+            return self
+
+        def invoke(self, messages: Any) -> AIMessage:
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {"title": "Data Analyst", "country": "in", "where": "Bangalore", "page": 1},
+                        "id": "tc_1",
+                        "type": "tool_call",
+                    }
+                ],
+            )
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: FakeModel())
+    monkeypatch.setattr(
+        "scout.tools.adzuna.fetch_adzuna_page",
+        lambda **kw: {"postings": postings, "total_count": 35, "error": None},
+    )
+
+    graph = build_graph()
+    result = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, config={"configurable": {"thread_id": "t-clear"}})
+    assert "__interrupt__" not in result
+    assert result["clarify_rounds"] == 0
+    assert len(result["relevant_postings"]) == 35
+    assert result["broaden_count"] == 0
+
+
+def test_ambiguous_request_pauses_and_resumes_same_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+    clarity_calls = 0
+
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        nonlocal clarity_calls
+        if schema is HiringRequest:
+            if "Clarification answers" in str(prompt):
+                return HiringRequest(
+                    raw_request="Engineer, Texas",
+                    role="Software Engineer",
+                    location="Austin, TX",
+                    country_code="us",
+                    currency="USD",
+                )
+            return HiringRequest(
+                raw_request="Engineer, Texas",
+                role="Engineer",
+                location="Texas",
+                country_code="us",
+                currency="USD",
+            )
+        if schema is ClarityCheck:
+            clarity_calls += 1
+            if clarity_calls == 1:
+                return ClarityCheck(
+                    is_ambiguous=True,
+                    reason="Generic role and state-level location.",
+                    questions=["Which engineering discipline?", "Which city in Texas?"],
+                )
+            return ClarityCheck(is_ambiguous=False, reason="Clarified.", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Software Engineer"], location="Austin, TX", country_code="us")
+        if schema is BatchExtractionResult:
+            return BatchExtractionResult(
+                extractions=[
+                    PostingExtraction(posting_id=str(i), is_relevant=True, skills=["Python"])
+                    for i in range(35)
+                ]
+            )
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    postings = [_make_posting(str(i), "Software Engineer") for i in range(35)]
+
+    class FakeModel:
+        def bind_tools(self, tools: list) -> "FakeModel":
+            return self
+
+        def invoke(self, messages: Any) -> AIMessage:
+            return AIMessage(content="")  # triggers direct fallback cleanly
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: FakeModel())
+    monkeypatch.setattr(
+        "scout.tools.adzuna.fetch_adzuna_page",
+        lambda **kw: {"postings": postings, "total_count": 35, "error": None},
+    )
+
+    graph = build_graph()
+    cfg = {"configurable": {"thread_id": "t-ambig"}}
+    paused = graph.invoke({"raw_request": "Engineer, Texas"}, config=cfg)
+    assert "__interrupt__" in paused
+    assert len(paused["__interrupt__"][0].value["questions"]) == 2
+
+    resumed = graph.invoke(
+        Command(resume={"Which engineering discipline?": "Software", "Which city in Texas?": "Austin"}),
+        config=cfg,
+    )
+    assert "__interrupt__" not in resumed
+    assert resumed["clarify_rounds"] == 1
+    assert resumed["hiring_request"].role == "Software Engineer"
+    assert len(resumed["relevant_postings"]) == 35
+
+
+def test_vague_answer_hits_max_clarify_rounds_and_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        if schema is HiringRequest:
+            return HiringRequest(raw_request="Engineer", role="Engineer", location="", country_code="us", currency="USD")
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=True, reason="Still vague", questions=["Which discipline?"])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Software Engineer"], location="United States", country_code="us")
+        if schema is BatchExtractionResult:
+            return BatchExtractionResult(
+                extractions=[PostingExtraction(posting_id=str(i), is_relevant=True) for i in range(35)]
+            )
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    postings = [_make_posting(str(i), "Software Engineer") for i in range(35)]
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: MagicMock(side_effect=RuntimeError("skip")))
+    monkeypatch.setattr(
+        "scout.tools.adzuna.fetch_adzuna_page",
+        lambda **kw: {"postings": postings, "total_count": 35, "error": None},
+    )
+
+    graph = build_graph()
+    cfg = {"configurable": {"thread_id": "t-vague"}}
+    r1 = graph.invoke({"raw_request": "Engineer"}, config=cfg)
+    assert "__interrupt__" in r1
+    r2 = graph.invoke(Command(resume={"Which discipline?": "anything"}), config=cfg)
+    assert "__interrupt__" in r2
+    r3 = graph.invoke(Command(resume={"Which discipline?": "not sure"}), config=cfg)
+    assert "__interrupt__" not in r3
+    assert r3["clarify_rounds"] == 2
+    assert r3["hiring_request"].role == "Software Engineer"
+    assert any("MAX_CLARIFY_ROUNDS" in a for a in r3["assumptions"])
+
+
+def test_broaden_stops_at_exactly_two(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        if schema is HiringRequest:
+            return HiringRequest(raw_request="Niche Role, Smalltown", role="Niche Role", location="Smalltown", country_code="us")
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=False, reason="Clear", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Niche Role"], location="Smalltown", country_code="us")
+        if schema is _TitleExpansion:
+            return _TitleExpansion(variants=["Niche Role", "Specialist"])
+        if schema is BatchExtractionResult:
+            return BatchExtractionResult(extractions=[])
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    fetch_counter = 0
+
+    def fake_fetch(**kw: Any) -> dict:
+        nonlocal fetch_counter
+        fetch_counter += 1
+        return {"postings": [_make_posting(f"p-{fetch_counter}")], "total_count": 1, "error": None}
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: MagicMock())
+    monkeypatch.setattr("scout.tools.adzuna.fetch_adzuna_page", fake_fetch)
+
+    graph = build_graph()
+    res = graph.invoke({"raw_request": "Niche Role, Smalltown"}, config={"configurable": {"thread_id": "t-broaden"}})
+    assert res["broaden_count"] == 2
+    assert len(res["search_log"]) >= 3
+    assert res["metrics"].relevant_count == 0
+
+
+def test_250_postings_batch_no_duplicates_and_reject_unknown_ids(monkeypatch: pytest.MonkeyPatch) -> None:
+    postings_250 = [_make_posting(f"id-{i}") for i in range(250)]
+
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        if schema is HiringRequest:
+            return HiringRequest(raw_request="Data Analyst, Bangalore", role="Data Analyst", location="Bangalore", country_code="in")
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=False, reason="Clear", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Data Analyst"], location="Bangalore", country_code="in")
+        if schema is BatchExtractionResult:
+            # Parse ids present in prompt and also inject an unknown id
+            import re
+
+            ids = re.findall(r"- id=(id-\d+)", prompt)
+            exts = [PostingExtraction(posting_id=pid, is_relevant=True, skills=["SQL"]) for pid in ids]
+            exts.append(PostingExtraction(posting_id="unknown-hallucinated-id", is_relevant=True, skills=["Fake"]))
+            return BatchExtractionResult(extractions=exts)
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    def fake_fetch(**kw: Any) -> dict:
+        page = kw.get("page", 1)
+        start = (page - 1) * 50
+        chunk = postings_250[start : start + 50]
+        return {"postings": chunk, "total_count": 250, "error": None}
+
+    class FakeModel:
+        def bind_tools(self, tools: list) -> "FakeModel":
+            return self
+
+        def invoke(self, messages: Any) -> AIMessage:
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {"title": "Data Analyst", "country": "in", "where": "Bangalore", "page": p},
+                        "id": f"tc_{p}",
+                        "type": "tool_call",
+                    }
+                    for p in range(1, 6)
+                ],
+            )
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: FakeModel())
+    monkeypatch.setattr("scout.tools.adzuna.fetch_adzuna_page", fake_fetch)
+
+    graph = build_graph()
+    res = graph.invoke(
+        {"raw_request": "Data Analyst, Bangalore"},
+        config={"configurable": {"thread_id": "t-250"}, "max_concurrency": 4},
+    )
+    extracted_ids = [e.posting_id for e in res["batch_extractions"]]
+    assert "unknown-hallucinated-id" not in extracted_ids
+    assert len(extracted_ids) == 250
+    assert len(set(extracted_ids)) == 250
+    assert res["metrics"].relevant_count == 250
+
+
+def test_api_failure_does_not_crash(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        if schema is HiringRequest:
+            return HiringRequest(raw_request="Data Analyst, Bangalore", role="Data Analyst", location="Bangalore", country_code="in")
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=False, reason="Clear", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Data Analyst"], location="Bangalore", country_code="in")
+        if schema is _TitleExpansion:
+            return _TitleExpansion(variants=["Data Analyst"])
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: MagicMock(side_effect=RuntimeError("LLM down")))
+    monkeypatch.setattr(
+        "scout.tools.adzuna.fetch_adzuna_page",
+        lambda **kw: {"postings": [], "total_count": None, "error": "Adzuna API HTTP 500"},
+    )
+
+    graph = build_graph()
+    res = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, config={"configurable": {"thread_id": "t-fail"}})
+    assert res["broaden_count"] == 2
+    assert res["metrics"].relevant_count == 0
+    assert any("Zero relevant postings" in a for a in res["assumptions"])

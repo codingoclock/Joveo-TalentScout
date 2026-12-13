@@ -44,4 +44,4 @@ class ScoutState(TypedDict):
     brief: Optional[MarketBrief]
     brief_markdown: str
     assumptions: list[str]
-    errors: list[str]
+    errors: Annotated[list[str], operator.add]

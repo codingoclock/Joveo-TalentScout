@@ -40,7 +40,7 @@ CONSISTENCY_RULES: dict[str, dict[str, float]] = {
 }
 
 DEFAULT_PRIMARY_MODEL: str = "gemini-3.5-flash-lite"
-DEFAULT_FALLBACK_MODEL: str = "gemini-3.5-flash"
+DEFAULT_FALLBACK_MODEL: str = "gemini-3.8-flash"
 
 
 @dataclass(frozen=True)

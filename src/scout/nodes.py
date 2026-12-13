@@ -1,0 +1,460 @@
+"""LangGraph node implementations for Talent Market Scout."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langgraph.types import Send, interrupt
+from pydantic import BaseModel, Field
+
+from scout.config import (
+    BATCH_SIZE,
+    MAX_BROADEN,
+    MAX_CLARIFY_ROUNDS,
+    MAX_POSTINGS,
+    MIN_RELEVANT,
+    TARGET_POSTINGS,
+)
+from scout.llm import get_chat_model, invoke_structured
+from scout.schemas import (
+    BatchExtractionResult,
+    ClarityCheck,
+    HiringRequest,
+    MarketStats,
+    Posting,
+    PostingExtraction,
+    SearchPlan,
+)
+from scout.state import ScoutState
+from scout.tools.adzuna import COUNTRY_CURRENCY_MAP, dedupe_postings, search_jobs
+
+MAX_TOOL_CALLS_PER_FETCH = 6
+
+
+class _TitleExpansion(BaseModel):
+    variants: list[str] = Field(min_length=1, max_length=4)
+
+
+def _infer_defaults(req: HiringRequest) -> tuple[HiringRequest, list[str]]:
+    """Apply sensible defaults when a request remains vague after max clarification rounds."""
+    notes: list[str] = []
+    role = req.role.strip()
+    location = req.location.strip()
+    updated = req.model_copy()
+
+    if role.lower() in {"engineer", "developer", "analyst", "manager", "consultant"}:
+        default_map = {
+            "engineer": "Software Engineer",
+            "developer": "Software Developer",
+            "analyst": "Data Analyst",
+            "manager": "Project Manager",
+            "consultant": "Management Consultant",
+        }
+        updated.role = default_map[role.lower()]
+        notes.append(f"Role '{role}' remained broad after clarification; defaulted to '{updated.role}'.")
+
+    if not location or location.lower() in {"remote", "anywhere", "us", "usa", "india"}:
+        if updated.country_code.lower() == "in":
+            updated.location = "India"
+        else:
+            updated.location = location or "United States"
+        notes.append(f"Location '{location or 'unspecified'}' defaulted to '{updated.location}' ({updated.country_code}).")
+
+    return updated, notes
+
+
+def intake(state: ScoutState) -> dict[str, Any]:
+    """Parse raw hiring request into a typed HiringRequest and initialize state fields."""
+    raw = state["raw_request"]
+    prompt = (
+        "Parse the following hiring request into structured fields.\n"
+        "Infer Adzuna 2-letter country_code (e.g., 'in' for Bangalore/India, 'us' for Texas/US, 'gb' for London/UK) "
+        "and 3-letter currency (INR, USD, GBP, EUR, etc.) when obvious.\n"
+        f"Request: {raw}"
+    )
+    req = invoke_structured(HiringRequest, prompt)
+    if req.country_code.lower() in COUNTRY_CURRENCY_MAP and not req.currency:
+        req.currency = COUNTRY_CURRENCY_MAP[req.country_code.lower()]
+
+    return {
+        "hiring_request": req,
+        "clarify_rounds": state.get("clarify_rounds", 0),
+        "clarification_questions": state.get("clarification_questions", []),
+        "clarification_answers": state.get("clarification_answers", {}),
+        "broaden_count": state.get("broaden_count", 0),
+        "search_log": state.get("search_log", []),
+        "raw_postings": state.get("raw_postings", []),
+        "relevant_postings": state.get("relevant_postings", []),
+        "assumptions": state.get("assumptions", []),
+    }
+
+
+def assess_clarity(state: ScoutState) -> dict[str, Any]:
+    """Check if role or location is ambiguous; refine request from any user answers."""
+    req = state["hiring_request"]
+    assert req is not None
+    rounds = state.get("clarify_rounds", 0)
+    answers = state.get("clarification_answers", {})
+    assumptions = list(state.get("assumptions", []))
+
+    if answers:
+        refine_prompt = (
+            "Update the HiringRequest using the user's clarification answers. "
+            "If an answer is vague (e.g., 'anything', 'not sure', 'any'), keep or pick a sensible default.\n"
+            f"Current request: {req.model_dump_json()}\n"
+            f"Clarification answers: {answers}"
+        )
+        req = invoke_structured(HiringRequest, refine_prompt)
+
+    if rounds >= MAX_CLARIFY_ROUNDS:
+        req, default_notes = _infer_defaults(req)
+        assumptions.extend(default_notes)
+        assumptions.append(f"Reached MAX_CLARIFY_ROUNDS ({MAX_CLARIFY_ROUNDS}); proceeding with current parameters.")
+        return {
+            "hiring_request": req,
+            "clarity_check": ClarityCheck(
+                is_ambiguous=False,
+                reason="Max clarification rounds reached; proceeding with defaults.",
+                questions=[],
+            ),
+            "assumptions": assumptions,
+        }
+
+    clarity_prompt = (
+        "Decide whether this hiring request is ambiguous on ROLE or LOCATION.\n"
+        "Rules:\n"
+        "- ONLY flag is_ambiguous=True if the job role is overly generic/multi-discipline "
+        "(e.g., 'Engineer' without software/civil/mechanical, 'Manager' without domain) "
+        "OR the location is missing/too broad (e.g., a whole US state like 'Texas' without specifying city vs state-wide).\n"
+        "- Do NOT flag missing seniority, work_mode (remote/onsite), or specific skills as ambiguous.\n"
+        "- Example clear: 'Data Analyst, Bangalore' -> is_ambiguous=False, questions=[].\n"
+        "- Example ambiguous: 'Engineer, Texas' -> is_ambiguous=True, 1-3 targeted questions.\n"
+        "- If clarification answers already resolved the ambiguity or user said 'any/anything', set is_ambiguous=False.\n"
+        f"Original request: {state['raw_request']}\n"
+        f"Parsed request: {req.model_dump_json()}\n"
+        f"Clarification answers so far: {answers}"
+    )
+    check = invoke_structured(ClarityCheck, clarity_prompt)
+    return {
+        "hiring_request": req,
+        "clarity_check": check,
+        "assumptions": assumptions,
+    }
+
+
+def route_after_clarity(state: ScoutState) -> str:
+    """Conditional edge: pause to ask_user if ambiguous, else proceed to plan_search."""
+    check = state.get("clarity_check")
+    if check and check.is_ambiguous and state.get("clarify_rounds", 0) < MAX_CLARIFY_ROUNDS:
+        return "ask_user"
+    return "plan_search"
+
+
+def ask_user(state: ScoutState) -> dict[str, Any]:
+    """Pause graph via interrupt() with no prior LLM calls so resume re-runs cleanly."""
+    check = state.get("clarity_check")
+    questions = check.questions if check else []
+    round_num = state.get("clarify_rounds", 0) + 1
+
+    answer_payload = interrupt({"questions": questions, "round": round_num})
+
+    existing_answers = dict(state.get("clarification_answers", {}))
+    if isinstance(answer_payload, dict):
+        for k, v in answer_payload.items():
+            existing_answers[str(k)] = str(v)
+    elif isinstance(answer_payload, list):
+        for idx, q in enumerate(questions):
+            val = answer_payload[idx] if idx < len(answer_payload) else ""
+            existing_answers[q] = str(val)
+    else:
+        key = questions[0] if len(questions) == 1 else f"round_{round_num}_response"
+        existing_answers[key] = str(answer_payload)
+
+    asked = list(state.get("clarification_questions", []))
+    asked.extend(questions)
+
+    return {
+        "clarify_rounds": round_num,
+        "clarification_questions": asked,
+        "clarification_answers": existing_answers,
+    }
+
+
+def plan_search(state: ScoutState) -> dict[str, Any]:
+    """Produce a structured SearchPlan from the clarified HiringRequest."""
+    req = state["hiring_request"]
+    assert req is not None
+    prompt = (
+        "Create an Adzuna job search plan for this hiring request.\n"
+        f"Include 1-3 concise title_variants, location='{req.location}', country_code='{req.country_code}', "
+        f"max_days_old=30, target_postings={TARGET_POSTINGS}.\n"
+        f"HiringRequest: {req.model_dump_json()}"
+    )
+    plan = invoke_structured(SearchPlan, prompt)
+    return {"search_plan": plan}
+
+
+def fetch(state: ScoutState) -> dict[str, Any]:
+    """Bind search_jobs @tool to Gemini to fetch postings, with direct fallback if needed."""
+    plan = state["search_plan"]
+    assert plan is not None
+    existing_postings = list(state.get("raw_postings", []))
+    search_log = list(state.get("search_log", []))
+    assumptions = list(state.get("assumptions", []))
+    total_count = state.get("total_count")
+    broaden_count = state.get("broaden_count", 0)
+
+    if len(existing_postings) >= MAX_POSTINGS:
+        return {"raw_postings": existing_postings[:MAX_POSTINGS]}
+
+    new_postings: list[Posting] = []
+    tool_calls_made = 0
+
+    try:
+        model = get_chat_model().bind_tools([search_jobs])
+        messages: list[Any] = [
+            SystemMessage(
+                content=(
+                    "You are a job-market data gatherer. Use the search_jobs tool to fetch job postings "
+                    f"for the search plan. Make up to {MAX_TOOL_CALLS_PER_FETCH} search_jobs calls across "
+                    "title variants and pages (page 1, 2, ...) to gather enough postings."
+                )
+            ),
+            HumanMessage(
+                content=(
+                    f"SearchPlan: {plan.model_dump_json()}\n"
+                    f"Already fetched: {len(existing_postings)} postings. Cap: {MAX_POSTINGS}."
+                )
+            ),
+        ]
+
+        for _ in range(2):
+            ai_msg = model.invoke(messages)
+            messages.append(ai_msg)
+            calls = getattr(ai_msg, "tool_calls", None) or []
+            if not calls:
+                break
+
+            for tc in calls:
+                if tool_calls_made >= MAX_TOOL_CALLS_PER_FETCH:
+                    break
+                if tc.get("name") != "search_jobs":
+                    continue
+                tool_calls_made += 1
+                args = dict(tc.get("args") or {})
+                tool_msg: ToolMessage = search_jobs.invoke(tc)
+                messages.append(tool_msg)
+                artifact = tool_msg.artifact or {}
+                fetched = artifact.get("postings") or []
+                if artifact.get("total_count") is not None and total_count is None:
+                    total_count = artifact["total_count"]
+                new_postings.extend(fetched)
+                search_log.append(
+                    {
+                        "broaden_step": broaden_count,
+                        "mode": "llm_tool_call",
+                        "args": args,
+                        "returned": len(fetched),
+                        "total_count": artifact.get("total_count"),
+                        "error": artifact.get("error"),
+                    }
+                )
+                if len(existing_postings) + len(new_postings) >= MAX_POSTINGS:
+                    break
+
+            if len(existing_postings) + len(new_postings) >= MAX_POSTINGS or tool_calls_made >= MAX_TOOL_CALLS_PER_FETCH:
+                break
+    except Exception as exc:
+        assumptions.append(f"LLM tool-calling fetch failed ({type(exc).__name__}); executed search plan directly.")
+
+    if tool_calls_made == 0:
+        if not any("executed search plan directly" in a for a in assumptions):
+            assumptions.append("Model made no usable search_jobs tool call; executed search plan directly.")
+        for page in (1, 2):
+            direct_args = {
+                "title": plan.title_variants[0],
+                "country": plan.country_code,
+                "where": plan.location,
+                "max_days_old": plan.max_days_old,
+                "page": page,
+            }
+            tool_msg = search_jobs.invoke(
+                {"name": "search_jobs", "args": direct_args, "id": f"direct_p{page}", "type": "tool_call"}
+            )
+            artifact = tool_msg.artifact or {}
+            fetched = artifact.get("postings") or []
+            if artifact.get("total_count") is not None and total_count is None:
+                total_count = artifact["total_count"]
+            new_postings.extend(fetched)
+            search_log.append(
+                {
+                    "broaden_step": broaden_count,
+                    "mode": "direct_fallback",
+                    "args": direct_args,
+                    "returned": len(fetched),
+                    "total_count": artifact.get("total_count"),
+                    "error": artifact.get("error"),
+                }
+            )
+            if len(fetched) < 50 or len(existing_postings) + len(new_postings) >= MAX_POSTINGS:
+                break
+
+    merged = dedupe_postings(existing_postings + new_postings)[:MAX_POSTINGS]
+    return {
+        "raw_postings": merged,
+        "total_count": total_count,
+        "search_log": search_log,
+        "assumptions": assumptions,
+    }
+
+
+def route_after_fetch(state: ScoutState) -> list[Send] | str:
+    """Fan out unextracted postings into BATCH_SIZE parallel extract_batch calls via Send."""
+    raw_postings = state.get("raw_postings", [])
+    already_extracted = {e.posting_id for e in state.get("batch_extractions", [])}
+    pending = [p for p in raw_postings if p.id not in already_extracted]
+
+    if not pending:
+        return "evaluate_coverage"
+
+    req = state["hiring_request"]
+    role = req.role if req else state["raw_request"]
+    location = req.location if req else ""
+
+    sends: list[Send] = []
+    for i in range(0, len(pending), BATCH_SIZE):
+        chunk = pending[i : i + BATCH_SIZE]
+        sends.append(Send("extract_batch", {"batch": chunk, "role": role, "location": location}))
+    return sends
+
+
+def extract_batch(batch_state: dict[str, Any]) -> dict[str, Any]:
+    """Extract relevance and normalized skills for a single batch of postings."""
+    batch: list[Posting] = batch_state["batch"]
+    role: str = batch_state["role"]
+    location: str = batch_state["location"]
+    valid_ids = {p.id for p in batch}
+
+    items_text = "\n".join(
+        f"- id={p.id} | title={p.title} | company={p.company} | snippet={p.description[:400]}"
+        for p in batch
+    )
+    prompt = (
+        f"Evaluate these job postings for target role '{role}' in '{location}'.\n"
+        "For each posting:\n"
+        "1. Set posting_id to the exact id provided.\n"
+        "2. Set is_relevant=True if the job matches the target role, else False.\n"
+        "3. Extract normalized technical/domain skills mentioned in title or snippet "
+        "(count each skill once per posting; merge variants like Postgres -> PostgreSQL, JS -> JavaScript).\n\n"
+        f"Postings:\n{items_text}"
+    )
+
+    try:
+        res = invoke_structured(BatchExtractionResult, prompt)
+        filtered: list[PostingExtraction] = [
+            ext for ext in res.extractions if ext.posting_id in valid_ids
+        ]
+        return {"batch_extractions": filtered}
+    except Exception as exc:
+        return {
+            "batch_extractions": [],
+            "errors": [f"Batch extraction failed for {len(batch)} postings: {type(exc).__name__}: {exc}"],
+        }
+
+
+def evaluate_coverage(state: ScoutState) -> dict[str, Any]:
+    """Filter raw_postings to relevant_postings based on batch_extractions."""
+    extractions_by_id: dict[str, PostingExtraction] = {}
+    for ext in state.get("batch_extractions", []):
+        if ext.posting_id not in extractions_by_id:
+            extractions_by_id[ext.posting_id] = ext
+
+    relevant = [
+        p
+        for p in state.get("raw_postings", [])
+        if extractions_by_id.get(p.id) and extractions_by_id[p.id].is_relevant
+    ]
+    return {"relevant_postings": relevant}
+
+
+def route_after_extract(state: ScoutState) -> str:
+    """Broaden up to MAX_BROADEN times if relevant postings < MIN_RELEVANT, else compute_stats."""
+    relevant_count = len(state.get("relevant_postings", []))
+    broaden_count = state.get("broaden_count", 0)
+    raw_count = len(state.get("raw_postings", []))
+
+    if relevant_count < MIN_RELEVANT and broaden_count < MAX_BROADEN and raw_count < MAX_POSTINGS:
+        return "broaden"
+    return "compute_stats"
+
+
+def broaden(state: ScoutState) -> dict[str, Any]:
+    """Broaden search plan (step 1: title synonyms + 60 days; step 2: wider area + relax seniority)."""
+    plan = state["search_plan"]
+    req = state["hiring_request"]
+    assert plan is not None and req is not None
+
+    next_broaden = state.get("broaden_count", 0) + 1
+    assumptions = list(state.get("assumptions", []))
+    search_log = list(state.get("search_log", []))
+    updated_plan = plan.model_copy()
+    updated_req = req.model_copy()
+
+    if next_broaden == 1:
+        try:
+            exp = invoke_structured(
+                _TitleExpansion,
+                f"Suggest 2-3 close job title synonyms for '{req.role}' (include the original).",
+            )
+            variants = list(dict.fromkeys([*updated_plan.title_variants, *exp.variants]))[:4]
+        except Exception:
+            variants = updated_plan.title_variants
+        updated_plan.title_variants = variants
+        updated_plan.max_days_old = 60
+        msg = f"Broaden step 1: expanded title_variants={variants} and max_days_old=30->60."
+        assumptions.append(msg)
+        search_log.append({"broaden_step": 1, "action": msg})
+    else:
+        updated_plan.location = ""
+        updated_req.seniority = None
+        msg = (
+            f"Broaden step 2: widened location from '{plan.location}' to country-wide "
+            f"({plan.country_code}) and relaxed seniority filter."
+        )
+        assumptions.append(msg)
+        search_log.append({"broaden_step": 2, "action": msg})
+
+    return {
+        "broaden_count": next_broaden,
+        "search_plan": updated_plan,
+        "hiring_request": updated_req,
+        "assumptions": assumptions,
+        "search_log": search_log,
+    }
+
+
+def compute_stats(state: ScoutState) -> dict[str, Any]:
+    """Level 2 stub for deterministic Python stats (full analytics in Level 3)."""
+    raw_postings = state.get("raw_postings", [])
+    relevant_postings = state.get("relevant_postings", [])
+    assumptions = list(state.get("assumptions", []))
+
+    total_fetched = len(raw_postings)
+    relevant_count = len(relevant_postings)
+    relevant_share = round(relevant_count / total_fetched, 4) if total_fetched else 0.0
+
+    if relevant_count == 0:
+        assumptions.append("Zero relevant postings found after search; brief reflects empty market evidence.")
+    elif relevant_count < MIN_RELEVANT:
+        assumptions.append(
+            f"Only {relevant_count} relevant postings found (< MIN_RELEVANT={MIN_RELEVANT}) "
+            f"after {state.get('broaden_count', 0)} broaden step(s); continuing with available data."
+        )
+
+    stats = MarketStats(
+        total_fetched=total_fetched,
+        relevant_count=relevant_count,
+        relevant_share=relevant_share,
+    )
+    return {"metrics": stats, "assumptions": assumptions}
