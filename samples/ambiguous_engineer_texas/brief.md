@@ -1,40 +1,39 @@
-# Talent Market Brief: Software Engineer — Austin, Texas
+# Talent Market Brief: Software Engineering — Austin
 
 **Target Currency:** USD
 
 ## Executive Summary
-The Software Engineer market in Austin, Texas shows an estimated ~1031 relevant open roles across 135 distinct employers. Disclosed annual pay (50 postings, 19% of relevant) has a median of 169,050 USD (middle 50%: 135,000–191,300). Overall hiring outlook is Hard to fill.
+The Austin talent market for Software Engineering reflects robust activity, supported by 254 relevant postings across 129 distinct employers. Note that compensation insights are based on a disclosed count of 50 postings, representing a 19.7% disclosure share.
 
 ## Hiring Outlook: **Hard to fill**
-Large estimated active market (~1031 relevant roles) with 66% posted in the last 14 days indicates sustained competition for talent.
+Large estimated active market (~1011 relevant roles) with 65.8% posted in the last 14 days indicates sustained competition for talent.
 
 ## Market Insights
-- **Demand** (`Confidence: High` | `n=260`): 260 of 270 fetched postings (96.3%) are relevant, with 172 (66.1%) posted in the last 14 days.
-- **Compensation** (`Confidence: High` | `n=50`): Disclosed annual pay (50 postings, 19% of relevant) has a median of 169,050 USD (middle 50%: 135,000–191,300).
-- **Skills** (`Confidence: Medium` | `n=25`): Most requested skills in snippets: AI (9.6%), Java (7.3%), C++ (3.9%), Python (3.9%), .NET (3.1%).
+- **Demand** (`Confidence: High` | `n=254`): Demand is high in Austin with 249 postings in the last 30 days and 167 postings in the last 14 days, indicating rapid hiring velocity.
+- **Compensation** (`Confidence: High` | `n=50`): Salaries range from a minimum of $90,000 to a maximum of $520,000, with a median of $169,050 and a p75 of $186,375.
+- **Skills** (`Confidence: Medium` | `n=56`): Top skills requested in the market include AI at 22.0%, Java at 5.1%, C++ at 3.9%, Python at 3.9%, and Linux at 2.8%.
 
 ## Key Metrics (Computed in Python)
-- **Relevant Postings:** 260 / 270 fetched (96.3%)
-- **Estimated Relevant Market:** ~1,031 (Estimated relevant market (~1,031) = primary title 'Software Engineer' total_count (1,038) x primary query relevant share (99.3%).)
-- **Recency (7d / 14d / 30d):** 116 (44.6%) / 172 (66.1%) / 254 (97.7%)
-- **Distinct Employers:** 135 (Top: Oracle (26), Charles Schwab (16), Elastic (13), Amazon (10), Emerson (9))
+- **Relevant Postings:** 254 / 260 fetched (97.7%)
+- **Estimated Relevant Market:** ~1,011 (Estimated relevant market (~1,011) = primary title 'Software Engineer' total_count (1,040) x primary query relevant share (97.2%).)
+- **Recency (7d / 14d / 30d):** 112 (44.1%) / 167 (65.8%) / 249 (98.0%)
+- **Distinct Employers:** 129 (Top: Oracle (29), Elastic (13), Charles Schwab (11), Amazon (10), Emerson (9))
 
 ## Recommendations
 - **Recommended Job Title:** Software Engineer
-- **Salary Band (USD, annual):** Median 169,050 | Middle 50% 135,000–191,300 (Disclosed in 50 postings, 19.2%)
-- **Top Skills for Job Description:** AI, Java, C++, Python, .NET, Linux, C
+- **Salary Band (USD, annual):** Median 169,050 | Middle 50% 142,906–186,375 (Disclosed in 50 postings, 19.7%)
+- **Top Skills for Job Description:** AI, Java, C++, Python, Linux, C, Salesforce
 
 ## Run Notes
-- **Postings Fetched / Analysed:** 270 / 260
-- **Clarification Questions Asked:** ['What specific engineering discipline are you looking for (e.g., Software, Mechanical, Civil)?', 'Which city or region in Texas should this position be located in?']
-- **Clarification Answers:** {'What specific engineering discipline are you looking for (e.g., Software, Mechanical, Civil)?': 'Software Engineering', 'Which city or region in Texas should this position be located in?': 'Austin'}
+- **Postings Fetched / Analysed:** 260 / 254
+- **Clarification Questions Asked:** ['What specific type of engineering role are you looking for (e.g., Software, Mechanical, Civil)?', 'Which city or region in Texas should this role be based in?']
+- **Clarification Answers:** {'What specific type of engineering role are you looking for (e.g., Software, Mechanical, Civil)?': 'Software Engineering', 'Which city or region in Texas should this role be based in?': 'Austin'}
 - **Broaden Steps:** 0
 - **Assumptions & Limitations:**
   - Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.
-  - Estimated relevant market (~1,031) = primary title 'Software Engineer' total_count (1,038) x primary query relevant share (99.3%).
+  - Estimated relevant market (~1,011) = primary title 'Software Engineer' total_count (1,040) x primary query relevant share (97.2%).
   - Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.
   - Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium.
-  - LLM brief draft invented ungrounded numbers (['66.15']); used deterministic template.
 
 ---
 *Data source: [Adzuna Jobs API](https://www.adzuna.com/) (description snippets only; ML-predicted salaries excluded from disclosed pay).*

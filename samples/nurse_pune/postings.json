@@ -1,18 +1,5 @@
 [
   {
-    "id": "5972575017",
-    "title": "Ward Nurse",
-    "company": "Hospital staff",
-    "location": "Malad, Baramati",
-    "date": "2026-11-20T12:23:18Z",
-    "salary_min": null,
-    "salary_max": null,
-    "salary_is_predicted": false,
-    "currency": "INR",
-    "url": "https://www.adzuna.in/details/5972575017?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
-  },
-  {
     "id": "5980461051",
     "title": "Staff Nurse",
     "company": "Fresenius Medical Care",
@@ -23,6 +10,19 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5980461051?utm_medium=api&utm_source=6af104aa",
+    "is_relevant": true
+  },
+  {
+    "id": "5972575017",
+    "title": "Ward Nurse",
+    "company": "Hospital staff",
+    "location": "Malad, Baramati",
+    "date": "2026-11-20T12:23:18Z",
+    "salary_min": null,
+    "salary_max": null,
+    "salary_is_predicted": false,
+    "currency": "INR",
+    "url": "https://www.adzuna.in/details/5972575017?utm_medium=api&utm_source=6af104aa",
     "is_relevant": true
   },
   {
@@ -166,7 +166,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5993509283?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5968976127",
@@ -179,7 +179,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5968976127?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5980916681",
@@ -192,7 +192,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5980916681?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5973486353",
@@ -205,7 +205,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5973486353?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5977110099",
@@ -218,7 +218,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5977110099?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5969730860",
@@ -231,7 +231,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5969730860?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5940947477",
@@ -244,7 +244,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5940947477?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5999930059",
@@ -257,7 +257,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5999930059?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5982605879",
@@ -270,7 +270,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5982605879?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5928019500",
@@ -283,7 +283,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5928019500?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5963566049",
@@ -296,7 +296,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5963566049?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5961708951",
@@ -309,7 +309,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5961708951?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5969793539",
@@ -322,7 +322,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5969793539?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5976511524",
@@ -348,7 +348,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5944001627?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5992909907",
@@ -361,7 +361,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5992909907?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5991141422",
@@ -374,7 +374,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5991141422?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5927394813",
@@ -387,7 +387,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5927394813?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5999935923",
@@ -400,7 +400,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5999935923?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5999936687",
@@ -413,7 +413,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5999936687?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5985679502",
@@ -426,7 +426,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5985679502?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5985807305",
@@ -439,7 +439,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5985807305?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5998151514",
@@ -465,7 +465,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5998101397?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5986177485",
@@ -478,7 +478,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5986177485?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5970302590",
@@ -517,7 +517,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5978622960?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "6001181650",
@@ -530,7 +530,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/6001181650?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5978299110",
@@ -543,7 +543,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5978299110?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5995981852",
@@ -569,7 +569,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5966071603?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5991323796",
@@ -582,7 +582,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5991323796?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5998158254",
@@ -621,7 +621,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5980687919?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5977345359",
@@ -725,7 +725,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5976273992?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5991341055",
@@ -738,7 +738,7 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5991341055?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   },
   {
     "id": "5992563390",
@@ -751,6 +751,6 @@
     "salary_is_predicted": false,
     "currency": "INR",
     "url": "https://www.adzuna.in/details/5992563390?utm_medium=api&utm_source=6af104aa",
-    "is_relevant": true
+    "is_relevant": false
   }
 ]

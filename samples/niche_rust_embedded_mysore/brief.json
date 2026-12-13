@@ -8,11 +8,11 @@
     "work_mode": null,
     "currency": "INR"
   },
-  "summary": "No relevant Rust Embedded Engineer postings were found in Mysore, India across 48 fetched listings. Evidence is insufficient for salary or skill benchmarks; consider broadening the role or location. (Low compensation confidence: only 0 disclosed non-predicted salaries.)",
+  "summary": "No relevant Rust Embedded Engineer postings were found in Mysore, India (broadened to India) across 0 fetched listings. Evidence is insufficient for salary or skill benchmarks; consider broadening the role or location. (Low compensation confidence: only 0 disclosed non-predicted salaries.)",
   "insights": [
     {
       "dimension": "demand",
-      "finding": "Found 0 relevant postings out of 48 fetched.",
+      "finding": "Found 0 relevant postings out of 0 fetched.",
       "confidence": "Low",
       "posting_count": 0,
       "posting_ids": []
@@ -45,12 +45,12 @@
   "run_notes": {
     "questions_asked": [],
     "answers_given": {},
-    "postings_fetched": 48,
+    "postings_fetched": 0,
     "postings_analysed": 0,
     "broaden_steps": [
       {
         "broaden_step": 1,
-        "action": "Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Rust Developer', 'Embedded Software Engineer - Rust'] and max_days_old=30->60."
+        "action": "Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Embedded Software Engineer - Rust', 'Firmware Engineer (Rust)'] and max_days_old=30->60."
       },
       {
         "broaden_step": 2,
@@ -59,7 +59,7 @@
     ],
     "assumptions": [
       "Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.",
-      "Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Rust Developer', 'Embedded Software Engineer - Rust'] and max_days_old=30->60.",
+      "Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Embedded Software Engineer - Rust', 'Firmware Engineer (Rust)'] and max_days_old=30->60.",
       "Broaden step 2: widened location from 'Mysore, India' to country-wide (in) and relaxed seniority filter.",
       "N/A (primary title query returned 0 results; search was broadened (2x)).",
       "Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.",

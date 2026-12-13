@@ -1,20 +1,20 @@
-# Talent Market Brief: Rust Embedded Engineer — Mysore, India
+# Talent Market Brief: Rust Embedded Engineer — Mysore, India (broadened to India)
 
 **Target Currency:** INR
 
 ## Executive Summary
-No relevant Rust Embedded Engineer postings were found in Mysore, India across 48 fetched listings. Evidence is insufficient for salary or skill benchmarks; consider broadening the role or location. (Low compensation confidence: only 0 disclosed non-predicted salaries.)
+No relevant Rust Embedded Engineer postings were found in Mysore, India (broadened to India) across 0 fetched listings. Evidence is insufficient for salary or skill benchmarks; consider broadening the role or location. (Low compensation confidence: only 0 disclosed non-predicted salaries.)
 
 ## Hiring Outlook: **Hard to fill**
 Provisional: evidence is insufficient (0 relevant postings); market difficulty cannot be reliably confirmed.
 
 ## Market Insights
-- **Demand** (`Confidence: Low` | `n=0`): Found 0 relevant postings out of 48 fetched.
+- **Demand** (`Confidence: Low` | `n=0`): Found 0 relevant postings out of 0 fetched.
 - **Compensation** (`Confidence: Low` | `n=0`): Fewer than 5 disclosed non-predicted salaries (0 found across 0 relevant postings); salary band omitted.
 - **Skills** (`Confidence: Low` | `n=0`): No skill frequency data available because zero relevant postings were found.
 
 ## Key Metrics (Computed in Python)
-- **Relevant Postings:** 0 / 48 fetched (0.0%)
+- **Relevant Postings:** 0 / 0 fetched (0.0%)
 - **Estimated Relevant Market:** N/A (N/A (primary title query returned 0 results; search was broadened (2x)).)
 - **Recency (7d / 14d / 30d):** 0 (0.0%) / 0 (0.0%) / 0 (0.0%)
 - **Distinct Employers:** 0
@@ -25,13 +25,13 @@ Provisional: evidence is insufficient (0 relevant postings); market difficulty c
 - **Top Skills for Job Description:** None extracted
 
 ## Run Notes
-- **Postings Fetched / Analysed:** 48 / 0
+- **Postings Fetched / Analysed:** 0 / 0
 - **Clarification Questions Asked:** None
 - **Clarification Answers:** None
 - **Broaden Steps:** 2
 - **Assumptions & Limitations:**
   - Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.
-  - Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Rust Developer', 'Embedded Software Engineer - Rust'] and max_days_old=30->60.
+  - Broaden step 1: expanded title_variants=['Rust Embedded Engineer', 'Embedded Software Engineer', 'Embedded Software Engineer - Rust', 'Firmware Engineer (Rust)'] and max_days_old=30->60.
   - Broaden step 2: widened location from 'Mysore, India' to country-wide (in) and relaxed seniority filter.
   - N/A (primary title query returned 0 results; search was broadened (2x)).
   - Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.
