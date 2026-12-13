@@ -34,6 +34,27 @@ def save_run_artifacts(result: dict[str, Any], out_dir: str | Path) -> None:
             q_lines.append(f"   **A:** {ans}")
     (target / "questions.md").write_text("\n".join(q_lines) + "\n", encoding="utf-8")
 
+    import json
+
+    relevant_ids = {p.id for p in result.get("relevant_postings", [])}
+    postings_dump = [
+        {
+            "id": p.id,
+            "title": p.title,
+            "company": p.company,
+            "location": p.location,
+            "date": p.created,
+            "salary_min": p.salary_min,
+            "salary_max": p.salary_max,
+            "salary_is_predicted": p.salary_is_predicted,
+            "currency": p.currency,
+            "url": p.redirect_url,
+            "is_relevant": p.id in relevant_ids,
+        }
+        for p in result.get("raw_postings", [])
+    ]
+    (target / "postings.json").write_text(json.dumps(postings_dump, indent=2), encoding="utf-8")
+
 
 def run_cli(raw_request: str, save_dir: str | None = None) -> dict[str, Any]:
     """Run the Talent Market Scout graph interactively on the CLI."""

@@ -30,6 +30,8 @@ from scout.schemas import (
 SKILL_ALIASES: dict[str, str] = {
     "postgres": "PostgreSQL",
     "postgresql": "PostgreSQL",
+    "ai": "AI",
+    "artificial intelligence": "AI",
     "sql": "SQL",
     "mysql": "MySQL",
     "mssql": "SQL Server",
@@ -86,15 +88,50 @@ SKILL_ALIASES: dict[str, str] = {
     "go": "Go",
     "golang": "Go",
     "terraform": "Terraform",
+    "dax": "DAX",
+    "power query": "Power Query",
+    "dbt": "dbt",
+    "airflow": "Apache Airflow",
+    "apache airflow": "Apache Airflow",
+    "kafka": "Apache Kafka",
+    "apache kafka": "Apache Kafka",
+    "linux": "Linux",
+    "rust": "Rust",
 }
 
+EXCLUDED_SKILL_TERMS: frozenset[str] = frozenset(
+    {
+        "analytics",
+        "data analytics",
+        "data analysis",
+        "business analysis",
+        "business intelligence",
+        "bi",
+        "reporting",
+        "automation",
+        "fintech",
+        "saas",
+        "cloud computing",
+        "full-stack development",
+        "networking",
+        "data science",
+        "problem solving",
+        "communication",
+        "teamwork",
+    }
+)
 
-def canonicalize_skill(raw_skill: str) -> str:
-    """Normalize a skill string using casefold + alias map."""
+
+def canonicalize_skill(raw_skill: str, target_role: str = "") -> str:
+    """Normalize a skill string using casefold + alias map, excluding role/vague/industry terms."""
     cleaned = re.sub(r"\s+", " ", (raw_skill or "").strip())
     if not cleaned:
         return ""
     key = cleaned.casefold()
+    if key in EXCLUDED_SKILL_TERMS:
+        return ""
+    if target_role and key == re.sub(r"\s+", " ", target_role.strip()).casefold():
+        return ""
     if key in SKILL_ALIASES:
         return SKILL_ALIASES[key]
     return cleaned
@@ -217,8 +254,19 @@ def compute_outlook(
     recency_share_14d: float,
     distinct_employers: int,
     relevant_count: int,
+    had_api_error: bool = False,
 ) -> Outlook:
     """Determine Hiring Outlook deterministically from market size, recency, and employer breadth."""
+    if relevant_count < MEDIUM_CONFIDENCE_MIN_N:
+        cause = " due to job API error(s)" if had_api_error else ""
+        return Outlook(
+            rating="Hard to fill",
+            reason=(
+                f"Provisional: evidence is insufficient ({relevant_count} relevant postings{cause}); "
+                "market difficulty cannot be reliably confirmed."
+            ),
+        )
+
     hard_mkt = OUTLOOK_THRESHOLDS["hard_min_estimated_market"]
     hard_14d = OUTLOOK_THRESHOLDS["hard_min_14d_share"]
     comp_mkt = OUTLOOK_THRESHOLDS["competitive_min_estimated_market"]
@@ -242,9 +290,6 @@ def compute_outlook(
         mkt_part = f"~{estimated_market} estimated relevant roles" if estimated_market is not None else f"{relevant_count} relevant postings"
         reason = f"Contained employer demand ({mkt_part}, {distinct_employers} distinct employers) suggests a favourable market."
 
-    if relevant_count < MEDIUM_CONFIDENCE_MIN_N:
-        reason = f"Evidence is thin ({relevant_count} relevant postings); {reason}"
-
     return Outlook(rating=rating, reason=reason)
 
 
@@ -255,6 +300,8 @@ def compute_market_stats(
     extractions: list[PostingExtraction],
     total_count: Optional[int],
     target_currency: str,
+    target_role: str = "",
+    had_api_error: bool = False,
     now: Optional[datetime] = None,
 ) -> tuple[MarketStats, list[str]]:
     """Compute all demand, compensation, skill, confidence, and outlook metrics in pure Python."""
@@ -305,7 +352,7 @@ def compute_market_stats(
             continue
         seen_for_posting: set[str] = set()
         for raw_skill in ext.skills:
-            canon = canonicalize_skill(raw_skill)
+            canon = canonicalize_skill(raw_skill, target_role=target_role)
             if canon and canon not in seen_for_posting:
                 seen_for_posting.add(canon)
                 skill_postings[canon].add(p.id)
@@ -374,12 +421,13 @@ def compute_market_stats(
         comp_consistent = iqr_ratio <= CONSISTENCY_RULES["compensation"]["max_iqr_to_median_ratio"]
 
     demand_consistent = relevant_share >= CONSISTENCY_RULES["demand"]["min_relevant_share"]
+    top_skill_count = top_skills[0].count if top_skills else 0
     skills_consistent = bool(top_skills) and top_skills[0].share >= CONSISTENCY_RULES["skills"]["min_top_skill_share"]
 
     confidence_by_dimension: dict[str, Literal["High", "Medium", "Low"]] = {
         "demand": score_confidence(relevant_count, demand_consistent),
         "compensation": score_confidence(disclosed_count, comp_consistent),
-        "skills": score_confidence(relevant_count, skills_consistent, cap="Medium"),
+        "skills": score_confidence(top_skill_count, skills_consistent, cap="Medium"),
     }
 
     outlook = compute_outlook(
@@ -387,6 +435,7 @@ def compute_market_stats(
         recency_share_14d=share_14d,
         distinct_employers=distinct_employers,
         relevant_count=relevant_count,
+        had_api_error=had_api_error,
     )
     notes.append("Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.")
     notes.append("Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium.")

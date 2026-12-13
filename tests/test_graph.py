@@ -319,3 +319,72 @@ def test_api_failure_does_not_crash(monkeypatch: pytest.MonkeyPatch) -> None:
     assert res["broaden_count"] == 2
     assert res["metrics"].relevant_count == 0
     assert any("Zero relevant postings" in a for a in res["assumptions"])
+    assert res["brief"].outlook.rating == "Hard to fill"
+    assert res["brief"].outlook.reason.startswith("Provisional:")
+
+
+def test_every_title_variant_searched_and_python_paginates(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        if schema is HiringRequest:
+            return HiringRequest(raw_request="Data Analyst, Bangalore", role="Data Analyst", location="Bangalore", country_code="in")
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=False, reason="Clear", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(
+                title_variants=["Data Analyst", "BI Analyst"],
+                location="Bangalore",
+                country_code="in",
+                target_postings=120,
+            )
+        if schema is BatchExtractionResult:
+            import re
+
+            ids = re.findall(r"- id=(p-\S+)", prompt)
+            return BatchExtractionResult(
+                extractions=[PostingExtraction(posting_id=pid, is_relevant=True, skills=["SQL"]) for pid in ids]
+            )
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    class FakeModel:
+        def bind_tools(self, tools: list) -> "FakeModel":
+            return self
+
+        def invoke(self, messages: Any) -> AIMessage:
+            # LLM only calls page 1 for "Data Analyst", skipping "BI Analyst" and page 2+
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {"title": "Data Analyst", "country": "in", "where": "Bangalore", "page": 1},
+                        "id": "tc_1",
+                        "type": "tool_call",
+                    }
+                ],
+            )
+
+    def fake_fetch(**kw: Any) -> dict:
+        title = kw["title"]
+        page = kw["page"]
+        if title == "Data Analyst" and page <= 2:
+            batch = [_make_posting(f"p-da-{page}-{i}") for i in range(50)]
+            return {"postings": batch, "total_count": 100, "error": None}
+        if title == "BI Analyst" and page == 1:
+            batch = [_make_posting(f"p-bi-1-{i}") for i in range(30)]
+            return {"postings": batch, "total_count": 30, "error": None}
+        return {"postings": [], "total_count": 0, "error": None}
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: FakeModel())
+    monkeypatch.setattr("scout.tools.adzuna.fetch_adzuna_page", fake_fetch)
+
+    graph = build_graph()
+    res = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, config={"configurable": {"thread_id": "t-variants"}})
+    modes = [e.get("mode") for e in res["search_log"]]
+    searched_titles = {e["args"]["title"] for e in res["search_log"] if "args" in e}
+    assert "Data Analyst" in searched_titles
+    assert "BI Analyst" in searched_titles
+    assert "python_variant_completion" in modes
+    assert "python_pagination" in modes
+    assert len(res["raw_postings"]) >= 120

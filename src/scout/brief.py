@@ -113,17 +113,23 @@ def _template_narrative(req: HiringRequest, stats: MarketStats, outlook: Outlook
     else:
         comp_str = stats.salary_band_reason or "Insufficient disclosed salary data."
 
-    top_skill_names = ", ".join(s.skill for s in stats.top_skills[:5]) or "none extracted"
+    top_skill_names = ", ".join(f"{s.skill} ({s.share:.0%})" for s in stats.top_skills[:5]) or "none extracted"
+    sal_conf = stats.confidence_by_dimension.get("compensation", "Low")
+    sal_caveat = (
+        f" (low confidence: only {stats.salary_disclosed_count} disclosed salaries)"
+        if sal_conf == "Low"
+        else ""
+    )
     return _BriefNarrative(
         summary=(
             f"The {req.role} market in {req.location} shows {mkt_str} across {stats.distinct_employers} distinct employers. "
-            f"{comp_str} Overall hiring outlook is {outlook.rating}."
+            f"{comp_str}{sal_caveat} Overall hiring outlook is {outlook.rating}."
         ),
         demand_insight=(
             f"{stats.relevant_count} of {stats.total_fetched} fetched postings ({stats.relevant_share:.0%}) are relevant, "
             f"with {stats.recency_last_14_days} ({stats.recency_share_14d:.0%}) posted in the last 14 days."
         ),
-        compensation_insight=comp_str,
+        compensation_insight=f"{comp_str}{sal_caveat}",
         skills_insight=f"Most requested skills in snippets: {top_skill_names}.",
         suggested_job_title=req.role,
         outlook_reason=outlook.reason,
@@ -146,7 +152,8 @@ def build_market_brief(
         base_prompt = (
             "Write concise, client-ready prose for a Talent Market Brief based ONLY on these computed stats.\n"
             "STRICT RULE: Do NOT invent any numbers, percentages, or counts. Only cite numbers present in the JSON stats below, "
-            "or describe trends qualitatively.\n"
+            "or describe trends qualitatively. In skills_insight, state each top skill's share percentage from stats. "
+            "If compensation confidence is Low, include a clear caveat in summary with the disclosed count.\n"
             f"Request: {req.model_dump_json()}\n"
             f"Computed Stats: {stats.model_dump_json()}\n"
             f"Computed Outlook: {outlook.model_dump_json()}"
@@ -195,7 +202,15 @@ def build_market_brief(
         narrative = _template_narrative(req, stats, outlook)
 
     # Python sets every number, confidence, posting_count, posting_ids, salary_band, and outlook label
-    skill_posting_ids = sorted({pid for sk in stats.top_skills[:5] for pid in sk.posting_ids})
+    top_skill = stats.top_skills[0] if stats.top_skills else None
+    skill_posting_count = top_skill.count if top_skill else 0
+    skill_posting_ids = list(top_skill.posting_ids) if top_skill else []
+    sal_conf = stats.confidence_by_dimension.get("compensation", "Low")
+
+    summary_text = narrative.summary
+    if sal_conf == "Low" and "low confidence" not in summary_text.lower() and "disclosed" not in summary_text.lower():
+        summary_text = f"{summary_text.rstrip()} (Low compensation confidence: only {stats.salary_disclosed_count} disclosed non-predicted salaries.)"
+
     insights = [
         Insight(
             dimension="demand",
@@ -207,7 +222,7 @@ def build_market_brief(
         Insight(
             dimension="compensation",
             finding=narrative.compensation_insight,
-            confidence=stats.confidence_by_dimension.get("compensation", "Low"),
+            confidence=sal_conf,
             posting_count=stats.salary_disclosed_count,
             posting_ids=stats.salary_posting_ids,
         ),
@@ -215,7 +230,7 @@ def build_market_brief(
             dimension="skills",
             finding=narrative.skills_insight,
             confidence=stats.confidence_by_dimension.get("skills", "Low"),
-            posting_count=stats.relevant_count,
+            posting_count=skill_posting_count,
             posting_ids=skill_posting_ids,
         ),
     ]
@@ -227,19 +242,15 @@ def build_market_brief(
         top_skills=[s.skill for s in stats.top_skills[:7]],
     )
 
-    final_outlook = Outlook(
-        rating=outlook.rating,
-        reason=(
-            f"Evidence is thin ({stats.relevant_count} relevant postings); {narrative.outlook_reason}"
-            if stats.relevant_count < 10 and "thin" not in narrative.outlook_reason.lower()
-            else narrative.outlook_reason
-        ),
-    )
+    if stats.relevant_count < 10:
+        final_outlook = Outlook(rating=outlook.rating, reason=outlook.reason)
+    else:
+        final_outlook = Outlook(rating=outlook.rating, reason=narrative.outlook_reason)
 
     run_notes_updated = run_notes.model_copy(update={"assumptions": extra_assumptions})
     brief = MarketBrief(
         request=req,
-        summary=narrative.summary,
+        summary=summary_text,
         insights=insights,
         recommendations=recommendations,
         outlook=final_outlook,
@@ -290,15 +301,20 @@ def render_brief_markdown(brief: MarketBrief, stats: MarketStats | None = None) 
         )
 
     rec = brief.recommendations
+    comp_ins = next((i for i in brief.insights if i.dimension == "compensation"), None)
+    comp_conf = comp_ins.confidence if comp_ins else "Low"
     lines.extend(["", "## Recommendations", f"- **Recommended Job Title:** {rec.job_title}"])
     if rec.salary_band is not None:
         sb = rec.salary_band
+        caveat = f" — *Low confidence: only {sb.disclosed_count} disclosed salaries*" if comp_conf == "Low" else ""
         lines.append(
             f"- **Salary Band ({sb.currency}, {sb.period}):** Median {sb.median:,.0f} | Middle 50% {sb.p25:,.0f}–{sb.p75:,.0f} "
-            f"(Disclosed in {sb.disclosed_count} postings, {sb.disclosed_share:.1%})"
+            f"(Disclosed in {sb.disclosed_count} postings, {sb.disclosed_share:.1%}){caveat}"
         )
     else:
-        lines.append(f"- **Salary Band:** Not available ({rec.salary_band_note or 'insufficient disclosed pay data'})")
+        lines.append(
+            f"- **Salary Band:** Not available (Low confidence: 0–4 disclosed; {rec.salary_band_note or 'insufficient disclosed pay data'})"
+        )
 
     lines.append(
         "- **Top Skills for Job Description:** "

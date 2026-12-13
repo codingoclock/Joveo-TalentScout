@@ -168,8 +168,60 @@ def test_outlook_labels_and_thin_evidence() -> None:
     assert comp.rating == "Competitive"
 
     fav = compute_outlook(estimated_market=50, recency_share_14d=0.20, distinct_employers=5, relevant_count=8)
-    assert fav.rating == "Favourable"
-    assert "Evidence is thin" in fav.reason
+    assert fav.rating == "Hard to fill"
+    assert fav.reason.startswith("Provisional:")
+    assert "insufficient" in fav.reason.lower()
+
+    api_err = compute_outlook(
+        estimated_market=0,
+        recency_share_14d=0.0,
+        distinct_employers=0,
+        relevant_count=0,
+        had_api_error=True,
+    )
+    assert api_err.rating == "Hard to fill"
+    assert api_err.reason.startswith("Provisional:")
+    assert "API error" in api_err.reason
+
+
+def test_skill_insight_uses_skill_count_and_excludes_vague_terms(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
+    assert canonicalize_skill("Artificial Intelligence") == "AI"
+    assert canonicalize_skill("Data Analytics", target_role="Data Analyst") == ""
+    assert canonicalize_skill("FinTech") == ""
+
+    postings = [_posting(str(i), smin=100_000, smax=100_000) for i in range(12)]
+    exts = [
+        PostingExtraction(
+            posting_id=str(i),
+            is_relevant=True,
+            skills=(["SQL", "FinTech", "Data Analytics"] if i < 4 else []),
+        )
+        for i in range(12)
+    ]
+    stats, notes = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=12,
+        target_currency="USD",
+        target_role="Data Analyst",
+        now=NOW,
+    )
+    assert [s.skill for s in stats.top_skills] == ["SQL"]
+    assert stats.confidence_by_dimension["skills"] == "Low"  # n=4 < 10!
+
+    req = HiringRequest(raw_request="Data Analyst, Austin", role="Data Analyst", location="Austin", country_code="us")
+    brief, _ = build_market_brief(
+        req=req,
+        stats=stats,
+        run_notes=RunNotes(postings_fetched=12, postings_analysed=12),
+        assumptions=notes,
+    )
+    skill_ins = next(i for i in brief.insights if i.dimension == "skills")
+    assert skill_ins.posting_count == 4
+    assert skill_ins.posting_ids == ["0", "1", "2", "3"]
+    assert skill_ins.confidence == "Low"
 
 
 def test_invented_number_rejected_and_falls_back_to_template(monkeypatch: pytest.MonkeyPatch) -> None:

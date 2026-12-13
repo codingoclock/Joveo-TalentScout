@@ -19,6 +19,31 @@ SUPPORTED_COUNTRIES: frozenset[str] = frozenset(
     {"au", "at", "be", "br", "ca", "ch", "de", "es", "fr", "gb", "in", "it", "mx", "nl", "nz", "pl", "sg", "us", "za"}
 )
 
+LOCATION_ALIASES: dict[str, str] = {
+    "bangalore": "Bengaluru",
+    "bengaluru": "Bangalore",
+    "mysore": "Mysuru",
+    "mysuru": "Mysore",
+    "bombay": "Mumbai",
+    "mumbai": "Bombay",
+    "madras": "Chennai",
+    "calcutta": "Kolkata",
+    "trivandrum": "Thiruvananthapuram",
+    "cochin": "Kochi",
+    "gurgaon": "Gurugram",
+    "gurugram": "Gurgaon",
+    "pondicherry": "Puducherry",
+}
+
+_DEDUPE_CITY_NORM: dict[str, str] = {
+    "bengaluru": "bangalore",
+    "mysuru": "mysore",
+    "bombay": "mumbai",
+    "madras": "chennai",
+    "calcutta": "kolkata",
+    "gurugram": "gurgaon",
+}
+
 COUNTRY_CURRENCY_MAP: dict[str, str] = {
     "au": "AUD",
     "at": "EUR",
@@ -153,6 +178,13 @@ def parse_adzuna_posting(raw: dict[str, Any], country: str) -> Posting:
     )
 
 
+def _normalize_location_for_dedupe(loc: str) -> str:
+    norm = _normalize_text(loc)
+    for alias, canon in _DEDUPE_CITY_NORM.items():
+        norm = re.sub(rf"\b{re.escape(alias)}\b", canon, norm)
+    return norm
+
+
 def dedupe_postings(postings: list[Posting]) -> list[Posting]:
     """Deduplicate postings by id, then by normalized (title, company, location)."""
     seen_ids: set[str] = set()
@@ -163,7 +195,7 @@ def dedupe_postings(postings: list[Posting]) -> list[Posting]:
         pid = p.id.strip()
         if pid and pid in seen_ids:
             continue
-        sig = (_normalize_text(p.title), _normalize_text(p.company), _normalize_text(p.location))
+        sig = (_normalize_text(p.title), _normalize_text(p.company), _normalize_location_for_dedupe(p.location))
         if sig in seen_sigs:
             continue
         if pid:

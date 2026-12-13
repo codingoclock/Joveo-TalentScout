@@ -31,7 +31,7 @@ from scout.schemas import (
     SearchPlan,
 )
 from scout.state import ScoutState
-from scout.tools.adzuna import COUNTRY_CURRENCY_MAP, dedupe_postings, search_jobs
+from scout.tools.adzuna import COUNTRY_CURRENCY_MAP, LOCATION_ALIASES, dedupe_postings, search_jobs
 
 MAX_TOOL_CALLS_PER_FETCH = 6
 
@@ -214,6 +214,41 @@ def fetch(state: ScoutState) -> dict[str, Any]:
 
     new_postings: list[Posting] = []
     tool_calls_made = 0
+    searched_variants: set[str] = set()
+    variant_max_page: dict[str, int] = {}
+    variant_exhausted: set[str] = set()
+    goal_cap = min(plan.target_postings, MAX_POSTINGS)
+
+    def _run_search(args: dict[str, Any], mode: str, call_id: str) -> tuple[list[Posting], int | None, str | None]:
+        nonlocal total_count
+        tool_msg: ToolMessage = search_jobs.invoke(
+            {"name": "search_jobs", "args": args, "id": call_id, "type": "tool_call"}
+        )
+        artifact = tool_msg.artifact or {}
+        fetched = artifact.get("postings") or []
+        tcount = artifact.get("total_count")
+        err = artifact.get("error")
+        if tcount is not None and total_count is None:
+            total_count = tcount
+        new_postings.extend(fetched)
+        search_log.append(
+            {
+                "broaden_step": broaden_count,
+                "mode": mode,
+                "args": args,
+                "returned": len(fetched),
+                "total_count": tcount,
+                "error": err,
+            }
+        )
+        title_key = str(args.get("title") or "").strip().lower()
+        page_num = int(args.get("page") or 1)
+        if title_key:
+            searched_variants.add(title_key)
+            variant_max_page[title_key] = max(variant_max_page.get(title_key, 0), page_num)
+            if len(fetched) == 0 or (tcount is not None and page_num * 50 >= int(tcount)) or err:
+                variant_exhausted.add(title_key)
+        return fetched, tcount, err
 
     try:
         model = get_chat_model().bind_tools([search_jobs])
@@ -228,7 +263,7 @@ def fetch(state: ScoutState) -> dict[str, Any]:
             HumanMessage(
                 content=(
                     f"SearchPlan: {plan.model_dump_json()}\n"
-                    f"Already fetched: {len(existing_postings)} postings. Cap: {MAX_POSTINGS}."
+                    f"Already fetched: {len(existing_postings)} postings. Target: {goal_cap}."
                 )
             ),
         ]
@@ -247,25 +282,13 @@ def fetch(state: ScoutState) -> dict[str, Any]:
                     continue
                 tool_calls_made += 1
                 args = dict(tc.get("args") or {})
-                tool_msg: ToolMessage = search_jobs.invoke(tc)
-                messages.append(tool_msg)
-                artifact = tool_msg.artifact or {}
-                fetched = artifact.get("postings") or []
-                if artifact.get("total_count") is not None and total_count is None:
-                    total_count = artifact["total_count"]
-                new_postings.extend(fetched)
-                search_log.append(
-                    {
-                        "broaden_step": broaden_count,
-                        "mode": "llm_tool_call",
-                        "args": args,
-                        "returned": len(fetched),
-                        "total_count": artifact.get("total_count"),
-                        "error": artifact.get("error"),
-                    }
+                fetched, _, err = _run_search(args, "llm_tool_call", str(tc.get("id") or f"llm_{tool_calls_made}"))
+                messages.append(
+                    ToolMessage(
+                        content=f"Returned {len(fetched)} postings (error={err}).",
+                        tool_call_id=str(tc.get("id") or f"llm_{tool_calls_made}"),
+                    )
                 )
-                if len(fetched) == 0:
-                    break
                 if len(existing_postings) + len(new_postings) >= MAX_POSTINGS:
                     break
 
@@ -277,34 +300,67 @@ def fetch(state: ScoutState) -> dict[str, Any]:
     if tool_calls_made == 0:
         if not any("executed search plan directly" in a for a in assumptions):
             assumptions.append("Model made no usable search_jobs tool call; executed search plan directly.")
-        for page in (1, 2):
-            direct_args = {
-                "title": plan.title_variants[0],
+
+    # 1. Ensure every title variant in SearchPlan is searched at least once
+    for idx, variant in enumerate(plan.title_variants):
+        if len(existing_postings) + len(new_postings) >= MAX_POSTINGS:
+            break
+        vkey = variant.strip().lower()
+        if vkey in searched_variants:
+            continue
+        args = {
+            "title": variant,
+            "country": plan.country_code,
+            "where": plan.location,
+            "max_days_old": plan.max_days_old,
+            "page": 1,
+        }
+        fetched, _, err = _run_search(args, "python_variant_completion", f"var_{idx}")
+        if len(fetched) == 0 and not err:
+            alias = LOCATION_ALIASES.get(plan.location.strip().lower())
+            if alias:
+                alias_args = {**args, "where": alias}
+                _run_search(alias_args, "python_location_alias", f"var_{idx}_alias")
+
+    # Also check location alias if primary variant returned 0 on page 1
+    if len(new_postings) == 0 and plan.location.strip().lower() in LOCATION_ALIASES:
+        alias = LOCATION_ALIASES[plan.location.strip().lower()]
+        alias_args = {
+            "title": plan.title_variants[0],
+            "country": plan.country_code,
+            "where": alias,
+            "max_days_old": plan.max_days_old,
+            "page": 1,
+        }
+        _run_search(alias_args, "python_location_alias", "loc_alias_0")
+
+    # 2. Paginate in Python until TARGET_POSTINGS, MAX_POSTINGS, or no more results
+    while len(dedupe_postings(existing_postings + new_postings)) < goal_cap:
+        progressed = False
+        for idx, variant in enumerate(plan.title_variants):
+            vkey = variant.strip().lower()
+            if vkey in variant_exhausted:
+                continue
+            if len(dedupe_postings(existing_postings + new_postings)) >= goal_cap:
+                break
+            next_page = variant_max_page.get(vkey, 0) + 1
+            if next_page > 10:
+                variant_exhausted.add(vkey)
+                continue
+            args = {
+                "title": variant,
                 "country": plan.country_code,
                 "where": plan.location,
                 "max_days_old": plan.max_days_old,
-                "page": page,
+                "page": next_page,
             }
-            tool_msg = search_jobs.invoke(
-                {"name": "search_jobs", "args": direct_args, "id": f"direct_p{page}", "type": "tool_call"}
-            )
-            artifact = tool_msg.artifact or {}
-            fetched = artifact.get("postings") or []
-            if artifact.get("total_count") is not None and total_count is None:
-                total_count = artifact["total_count"]
-            new_postings.extend(fetched)
-            search_log.append(
-                {
-                    "broaden_step": broaden_count,
-                    "mode": "direct_fallback",
-                    "args": direct_args,
-                    "returned": len(fetched),
-                    "total_count": artifact.get("total_count"),
-                    "error": artifact.get("error"),
-                }
-            )
-            if len(fetched) < 50 or len(existing_postings) + len(new_postings) >= MAX_POSTINGS:
-                break
+            fetched, _, err = _run_search(args, "python_pagination", f"pag_{idx}_p{next_page}")
+            if err or len(fetched) == 0:
+                variant_exhausted.add(vkey)
+            else:
+                progressed = True
+        if not progressed:
+            break
 
     merged = dedupe_postings(existing_postings + new_postings)[:MAX_POSTINGS]
     if not any("Adzuna sort_by=relevance" in a for a in assumptions):
@@ -353,8 +409,10 @@ def extract_batch(batch_state: dict[str, Any]) -> dict[str, Any]:
         "For each posting:\n"
         "1. Set posting_id to the exact id provided.\n"
         "2. Set is_relevant=True if the job matches the target role, else False.\n"
-        "3. Extract normalized technical/domain skills mentioned in title or snippet "
-        "(count each skill once per posting; merge variants like Postgres -> PostgreSQL, JS -> JavaScript).\n\n"
+        "3. Extract ONLY concrete technical skills, tools, languages, frameworks, and platforms "
+        "mentioned in title or snippet (e.g., SQL, Python, Excel, Power BI, DAX, Tableau, AWS, Java, C++, Docker, Kubernetes). "
+        "Do NOT extract the job role name (e.g., 'Data Analytics' for Data Analyst), generic phrases ('Reporting', 'Automation'), "
+        "or industry/domain labels ('FinTech', 'SaaS'). Count each skill once per posting; merge variants (Postgres -> PostgreSQL, AI / Artificial Intelligence -> AI).\n\n"
         f"Postings:\n{items_text}"
     )
 
@@ -451,12 +509,15 @@ def compute_stats(state: ScoutState) -> dict[str, Any]:
     target_currency = req.currency if req else "USD"
     assumptions = list(state.get("assumptions", []))
 
+    had_api_error = any(bool(entry.get("error")) for entry in state.get("search_log", [])) or bool(state.get("errors"))
     stats, analytics_notes = compute_market_stats(
         raw_postings=raw_postings,
         relevant_postings=relevant_postings,
         extractions=extractions,
         total_count=state.get("total_count"),
         target_currency=target_currency,
+        target_role=req.role if req else "",
+        had_api_error=had_api_error,
     )
     assumptions.extend(analytics_notes)
 
