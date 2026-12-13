@@ -1,0 +1,158 @@
+{
+  "request": {
+    "raw_request": "Data Analyst, Bangalore",
+    "role": "Data Analyst",
+    "location": "Bangalore",
+    "country_code": "in",
+    "seniority": null,
+    "work_mode": null,
+    "currency": "INR"
+  },
+  "summary": "The Bangalore market for Data Analysts shows active hiring with 54 relevant postings across 48 distinct employers. Compensation data is available for a small portion of roles, with a median annual salary of 1,450,000 INR.",
+  "insights": [
+    {
+      "dimension": "demand",
+      "finding": "Hiring activity is steady, with 17 postings in the last 7 days and all 54 relevant postings appearing within the last 30 days.",
+      "confidence": "High",
+      "posting_count": 54,
+      "posting_ids": [
+        "5969568911",
+        "5983734064",
+        "5989783492",
+        "5987239980",
+        "5972370915",
+        "5982300432",
+        "5964774530",
+        "6000805227",
+        "6002220974",
+        "6001461608",
+        "5972408749",
+        "5996767200",
+        "5987233012",
+        "5988869393",
+        "5996252513",
+        "5997996462",
+        "5991319463",
+        "5986177203",
+        "5970531286",
+        "5994548741",
+        "5973111570",
+        "5990723811",
+        "5987462482",
+        "5964494066",
+        "5983333533",
+        "6000814523",
+        "6000805333",
+        "5975254354",
+        "5964782207",
+        "5988869388",
+        "5993508417",
+        "6001429083",
+        "5967974292",
+        "5996926719",
+        "5993596793",
+        "5972595057",
+        "5970562569",
+        "5987835937",
+        "5986479610",
+        "5989786317",
+        "5993356835",
+        "5996255177",
+        "5988271203",
+        "5984919007",
+        "5985833675",
+        "5965395340",
+        "5994272064",
+        "5989807319",
+        "5966103129",
+        "5974351528",
+        "5988259882",
+        "5989225523",
+        "5999938052",
+        "5990727962"
+      ]
+    },
+    {
+      "dimension": "compensation",
+      "finding": "Disclosed annual salaries range from a minimum of 600,000 INR to a maximum of 1,950,000 INR, featuring a 25th percentile of 1,100,000 INR and a 75th percentile of 1,600,000 INR.",
+      "confidence": "Low",
+      "posting_count": 5,
+      "posting_ids": [
+        "5987233012",
+        "5997996462",
+        "5964494066",
+        "5967974292",
+        "5993596793"
+      ]
+    },
+    {
+      "dimension": "skills",
+      "finding": "Top required skills include Data Analytics, AI, Analytics, Business Analysis, and Reporting.",
+      "confidence": "Medium",
+      "posting_count": 54,
+      "posting_ids": [
+        "5964494066",
+        "5965395340",
+        "5966103129",
+        "5973111570",
+        "5974351528",
+        "5985833675",
+        "5986177203",
+        "5987835937",
+        "5988259882",
+        "5988869388",
+        "5988869393",
+        "5989225523",
+        "5989786317",
+        "5989807319",
+        "5990727962",
+        "5993356835",
+        "5994272064",
+        "5996255177",
+        "6000805227"
+      ]
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "salary_band": {
+      "currency": "INR",
+      "period": "annual",
+      "min_disclosed": 600000.0,
+      "p25": 1100000.0,
+      "median": 1450000.0,
+      "p75": 1600000.0,
+      "max_disclosed": 1950000.0,
+      "disclosed_count": 5,
+      "disclosed_share": 0.0926
+    },
+    "salary_band_note": "",
+    "top_skills": [
+      "Data Analytics",
+      "AI",
+      "Analytics",
+      "Business Analysis",
+      "Reporting",
+      "Business Intelligence",
+      "Data Science"
+    ]
+  },
+  "outlook": {
+    "rating": "Competitive",
+    "reason": "Moderate-to-active demand (~109 estimated relevant roles across 48 distinct employers) creates a competitive hiring environment."
+  },
+  "run_notes": {
+    "questions_asked": [],
+    "answers_given": {},
+    "postings_fetched": 98,
+    "postings_analysed": 54,
+    "broaden_steps": [],
+    "assumptions": [
+      "Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.",
+      "Estimated relevant market (~109) = Adzuna total_count (198) x relevant_share (55.10%); this is an estimate.",
+      "Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.",
+      "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium."
+    ],
+    "errors": []
+  }
+}
