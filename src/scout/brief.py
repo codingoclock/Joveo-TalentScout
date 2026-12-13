@@ -111,10 +111,23 @@ def _template_narrative(
     stats: MarketStats,
     outlook: Outlook,
     broaden_count: int = 0,
+    had_api_error: bool = False,
 ) -> _BriefNarrative:
     """Deterministic fallback narrative when LLM fails or invents numbers."""
     display_loc = format_display_location(req, broaden_count)
     if stats.relevant_count == 0:
+        if had_api_error:
+            return _BriefNarrative(
+                summary=(
+                    f"Data could not be retrieved for {req.role} in {display_loc} due to job API error(s) or rate limits. "
+                    "No market brief metrics can be reported until data retrieval succeeds."
+                ),
+                demand_insight="Data could not be retrieved (API error / rate limit); 0 postings available.",
+                compensation_insight="Data could not be retrieved; no salary data available.",
+                skills_insight="Data could not be retrieved; no skill frequency data available.",
+                suggested_job_title=req.role,
+                outlook_reason=outlook.reason,
+            )
         return _BriefNarrative(
             summary=(
                 f"No relevant {req.role} postings were found in {display_loc} across {stats.total_fetched} "
@@ -171,6 +184,7 @@ def build_market_brief(
     run_notes: RunNotes,
     assumptions: list[str],
     broaden_count: int = 0,
+    had_api_error: bool = False,
 ) -> tuple[MarketBrief, list[str]]:
     """Generate a grounded MarketBrief using LLM prose (with number-check + template fallback)."""
     outlook = stats.outlook or Outlook(rating="Favourable", reason="Insufficient data.")
@@ -227,15 +241,15 @@ def build_market_brief(
                     extra_assumptions.append(
                         f"LLM brief draft invented ungrounded numbers ({invented_retry}); used deterministic template."
                     )
-                    candidate = _template_narrative(req, stats, outlook, broaden_count)
+                    candidate = _template_narrative(req, stats, outlook, broaden_count, had_api_error)
             narrative = candidate
         except Exception as exc:
             extra_assumptions.append(
                 f"LLM brief generation failed ({type(exc).__name__}); used deterministic template."
             )
-            narrative = _template_narrative(req, stats, outlook, broaden_count)
+            narrative = _template_narrative(req, stats, outlook, broaden_count, had_api_error)
     else:
-        narrative = _template_narrative(req, stats, outlook, broaden_count)
+        narrative = _template_narrative(req, stats, outlook, broaden_count, had_api_error)
 
     # Python sets every number, confidence, posting_count, posting_ids, salary_band, and outlook label
     top_skill = stats.top_skills[0] if stats.top_skills else None

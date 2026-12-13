@@ -498,6 +498,6 @@ def test_optional_details_affect_search_and_extraction(monkeypatch: pytest.Monke
         config={"configurable": {"thread_id": "t-opt"}},
     )
     assert any("seniority='Senior'" in p and "work_mode='remote'" in p for p in captured_prompts)
-    assert any("country_code='in'" in p and "Reject overseas recruitment ads" in p for p in captured_prompts)
+    assert any("country_code='in'" in p and "explicitly states the actual work is abroad" in p for p in captured_prompts)
     assert res["brief"].request.currency == "GBP"
     assert any("Converted INR->GBP" in a for a in res["assumptions"])

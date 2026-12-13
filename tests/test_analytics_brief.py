@@ -396,6 +396,8 @@ def test_market_estimate_never_below_relevant_count_and_broadened_never_favourab
     assert stats.outlook is not None
     assert stats.outlook.rating != "Favourable"
     assert stats.outlook.rating == "Competitive"
+    assert "supply" not in stats.outlook.reason.lower()
+    assert "Local postings were too few" in stats.outlook.reason
 
     req = HiringRequest(raw_request="Nurse, Pune", role="Nurse", location="Pune", country_code="in", currency="INR")
     brief, _ = build_market_brief(
@@ -438,4 +440,26 @@ def test_brief_prompt_includes_exact_number_rule(monkeypatch: pytest.MonkeyPatch
     req = HiringRequest(raw_request="Analyst, Austin", role="Analyst", location="Austin", country_code="us")
     build_market_brief(req=req, stats=stats, run_notes=RunNotes(postings_fetched=12, postings_analysed=12), assumptions=notes)
     assert any("CRITICAL NUMBER RULE" in p for p in seen_prompts)
+
+
+def test_api_error_zero_postings_says_data_could_not_be_retrieved() -> None:
+    stats, notes = compute_market_stats(
+        raw_postings=[],
+        relevant_postings=[],
+        extractions=[],
+        total_count=None,
+        had_api_error=True,
+        target_currency="INR",
+        now=NOW,
+    )
+    req = HiringRequest(raw_request="Rust, Mysore", role="Rust", location="Mysore", country_code="in", currency="INR")
+    brief, _ = build_market_brief(
+        req=req,
+        stats=stats,
+        run_notes=RunNotes(postings_fetched=0, postings_analysed=0),
+        assumptions=notes,
+        had_api_error=True,
+    )
+    assert "Data could not be retrieved" in brief.summary
+    assert "No relevant" not in brief.summary
 

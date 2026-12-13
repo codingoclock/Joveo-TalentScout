@@ -329,8 +329,8 @@ def compute_outlook(
         if broaden_count > 0:
             rating = "Competitive"
             reason = (
-                f"Search required broadening ({broaden_count}x) to gather sufficient postings "
-                f"({mkt_part}, {distinct_employers} distinct employers), indicating constrained local supply."
+                f"Local postings were too few and the search was widened ({broaden_count}x) "
+                f"({mkt_part}, {distinct_employers} distinct employers)."
             )
         else:
             rating = "Favourable"

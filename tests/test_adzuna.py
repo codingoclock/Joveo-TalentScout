@@ -192,3 +192,21 @@ def test_search_jobs_tool_returns_content_and_artifact(monkeypatch: pytest.Monke
     )
     assert "Found 0 postings" in msg.content
     assert msg.artifact["total_count"] == 0
+
+
+def test_failed_responses_are_not_cached() -> None:
+    calls = 0
+
+    def fake_get(url: str, params: dict, timeout: float) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return _make_response(401)
+        return _make_response(200, {"count": 1, "results": [{"id": "99", "title": "Nurse"}]})
+
+    res1 = fetch_adzuna_page("Nurse", "in", "Pune", http_get=fake_get, rate_limiter=RateLimiter(25, 250))
+    assert res1["error"] is not None
+    res2 = fetch_adzuna_page("Nurse", "in", "Pune", http_get=fake_get, rate_limiter=RateLimiter(25, 250))
+    assert res2["error"] is None
+    assert len(res2["postings"]) == 1
+    assert calls == 2

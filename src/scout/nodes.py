@@ -131,7 +131,9 @@ def assess_clarity(state: ScoutState) -> dict[str, Any]:
     if answers:
         refine_prompt = (
             "Update the HiringRequest using the user's clarification answers. "
+            "Preserve parent state/country context when a city is given (e.g., if original request had 'Texas' and answer is 'Austin', set location='Austin, Texas'). "
             "If an answer is vague (e.g., 'anything', 'not sure', 'any'), keep or pick a sensible default.\n"
+            f"Original request: {state['raw_request']}\n"
             f"Current request: {req.model_dump_json()}\n"
             f"Clarification answers: {answers}"
         )
@@ -154,11 +156,14 @@ def assess_clarity(state: ScoutState) -> dict[str, Any]:
     clarity_prompt = (
         "Decide whether this hiring request is ambiguous on ROLE or LOCATION.\n"
         "Rules:\n"
-        "- ONLY flag is_ambiguous=True if the job role is overly generic/multi-discipline "
-        "(e.g., 'Engineer' without software/civil/mechanical, 'Manager' without domain) "
-        "OR the location is missing/too broad (e.g., a whole US state like 'Texas' without specifying city vs state-wide).\n"
+        "- ONLY flag is_ambiguous=True if the job role is completely generic across unrelated professions "
+        "(e.g., 'Engineer' without software/civil/mechanical, 'Manager' without domain, 'Consultant' without field) "
+        "OR the location is missing or a whole state/country without a city (e.g., 'Texas' without a city).\n"
+        "- Do NOT flag 'Nurse', 'Data Analyst', 'Software Engineer', etc. as ambiguous; general clinical/functional roles like 'Nurse' are clear.\n"
+        "- NEVER ask for a narrower neighborhood, area, hospital, or employer when a city (e.g., 'Pune', 'Bangalore', 'Austin') is already given.\n"
         "- Do NOT flag missing seniority, work_mode (remote/onsite), or specific skills as ambiguous.\n"
         "- Example clear: 'Data Analyst, Bangalore' -> is_ambiguous=False, questions=[].\n"
+        "- Example clear: 'Nurse, Pune' -> is_ambiguous=False, questions=[].\n"
         "- Example ambiguous: 'Engineer, Texas' -> is_ambiguous=True, 1-3 targeted questions.\n"
         "- If clarification answers already resolved the ambiguity or user said 'any/anything', set is_ambiguous=False.\n"
         f"Original request: {state['raw_request']}\n"
@@ -452,7 +457,9 @@ def route_after_fetch(state: ScoutState) -> list[Send] | str:
 
     req = state["hiring_request"]
     role = req.role if req else state["raw_request"]
-    location = req.location if req else ""
+    broaden_count = state.get("broaden_count", 0)
+    plan = state.get("search_plan")
+    location = (plan.location if plan and plan.location else req.country_code.upper()) if broaden_count >= 2 else (req.location if req else "")
     country_code = req.country_code if req else ""
     seniority = req.seniority if req else None
     work_mode = req.work_mode if req else None
@@ -506,9 +513,11 @@ def extract_batch(batch_state: dict[str, Any]) -> dict[str, Any]:
         f"{constraint_line}"
         "For each posting:\n"
         "1. Set posting_id to the exact id provided.\n"
-        f"2. Set is_relevant=True ONLY if the job matches the target role AND its actual work location is inside "
-        f"country_code='{country_code}'. Reject overseas recruitment ads (e.g., UK/NHS, US, or Gulf jobs advertised in India) "
-        "even if the listing location field names a local city.\n"
+        "2. Set is_relevant=True if the job matches the target role (for 'Nurse', accept all common clinical nursing titles "
+        "such as Staff Nurse, Registered Nurse, ICU Nurse, Ward Nurse, Nursing Officer, Clinical Nurse, ANM/GNM Nurse, "
+        "Nurse Educator, Homecare Nurse, Nurse Coordinator, Executive Staff Nurse).\n"
+        f"   Reject on location ONLY when the posting text explicitly states the actual work is abroad (outside country_code='{country_code}', "
+        "e.g., UK/NHS Scotland, Germany, US, or Gulf overseas recruitment ads). Do NOT reject postings in other cities within the same country.\n"
         "3. Extract ONLY concrete technical skills, tools, languages, frameworks, and platforms "
         "mentioned in title or snippet (e.g., SQL, Python, Excel, Power BI, DAX, Tableau, AWS, Java, C++, Docker, Kubernetes). "
         "Do NOT extract the job role name (e.g., 'Data Analytics' for Data Analyst), generic phrases ('Reporting', 'Automation'), "
@@ -654,12 +663,14 @@ def generate_brief(state: ScoutState) -> dict[str, Any]:
     )
 
     broaden_count = state.get("broaden_count", 0)
+    had_api_error = any(bool(entry.get("error")) for entry in state.get("search_log", [])) or bool(state.get("errors"))
     brief, updated_assumptions = build_market_brief(
         req=req,
         stats=stats,
         run_notes=run_notes,
         assumptions=list(state.get("assumptions", [])),
         broaden_count=broaden_count,
+        had_api_error=had_api_error,
     )
     md = render_brief_markdown(brief, stats=stats, broaden_count=broaden_count)
     return {"brief": brief, "brief_markdown": md, "assumptions": updated_assumptions}
