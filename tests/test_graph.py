@@ -501,3 +501,57 @@ def test_optional_details_affect_search_and_extraction(monkeypatch: pytest.Monke
     assert any("country_code='in'" in p and "explicitly states the actual work is abroad" in p for p in captured_prompts)
     assert res["brief"].request.currency == "GBP"
     assert any("Converted INR->GBP" in a for a in res["assumptions"])
+
+
+def test_broaden_overrides_stale_llm_where_and_max_days_old(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        if schema is HiringRequest:
+            return HiringRequest(raw_request="Rust, Mysore", role="Rust", location="Mysore", country_code="in", currency="INR")
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=False, reason="Clear", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Rust"], location="Mysore", country_code="in", max_days_old=30)
+        if schema is _TitleExpansion:
+            return _TitleExpansion(variants=["Rust"])
+        if schema is BatchExtractionResult:
+            return BatchExtractionResult(extractions=[])
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    seen_api_calls: list[dict[str, Any]] = []
+
+    class StaleCityModel:
+        def bind_tools(self, tools: list) -> "StaleCityModel":
+            return self
+
+        def invoke(self, messages: Any) -> AIMessage:
+            # Always returns stale where="Mysore" and max_days_old=30 even after broadening!
+            return AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "search_jobs",
+                        "args": {"title": "Rust", "country": "in", "where": "Mysore", "max_days_old": 30, "page": 1},
+                        "id": "tc_stale",
+                        "type": "tool_call",
+                    }
+                ],
+            )
+
+    def fake_fetch(**kw: Any) -> dict:
+        seen_api_calls.append(dict(kw))
+        return {"postings": [], "total_count": 0, "error": None}
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: StaleCityModel())
+    monkeypatch.setattr("scout.tools.adzuna.fetch_adzuna_page", fake_fetch)
+
+    graph = build_graph()
+    res = graph.invoke({"raw_request": "Rust, Mysore"}, config={"configurable": {"thread_id": "t-stale-where"}})
+
+    step1_logs = [e for e in res["search_log"] if e.get("broaden_step") == 1 and "args" in e]
+    step2_logs = [e for e in res["search_log"] if e.get("broaden_step") == 2 and "args" in e]
+    assert step1_logs and all(e["args"]["max_days_old"] == 60 for e in step1_logs)
+    assert step2_logs and all(e["args"]["where"] == "" and e["args"]["max_days_old"] == 60 for e in step2_logs)
+    # Verify actual API calls received overridden values too (not stale Mysore)
+    assert any(c["where"] == "" and c["max_days_old"] == 60 for c in seen_api_calls)

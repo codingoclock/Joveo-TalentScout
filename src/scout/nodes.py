@@ -285,8 +285,13 @@ def fetch(state: ScoutState) -> dict[str, Any]:
 
     def _run_search(args: dict[str, Any], mode: str, call_id: str) -> tuple[list[Posting], int | None, str | None]:
         nonlocal total_count, primary_total_count
+        effective_args = dict(args)
+        if mode != "python_location_alias":
+            effective_args["where"] = plan.location
+            effective_args["max_days_old"] = plan.max_days_old
+            effective_args["country"] = plan.country_code
         tool_msg: ToolMessage = search_jobs.invoke(
-            {"name": "search_jobs", "args": args, "id": call_id, "type": "tool_call"}
+            {"name": "search_jobs", "args": effective_args, "id": call_id, "type": "tool_call"}
         )
         artifact = tool_msg.artifact or {}
         fetched = artifact.get("postings") or []
@@ -294,7 +299,7 @@ def fetch(state: ScoutState) -> dict[str, Any]:
         err = artifact.get("error")
         if tcount is not None and total_count is None:
             total_count = tcount
-        title_key = str(args.get("title") or "").strip().lower()
+        title_key = str(effective_args.get("title") or "").strip().lower()
         if title_key == primary_title_key and broaden_count == 0:
             if tcount is not None and primary_total_count is None:
                 primary_total_count = tcount
@@ -306,14 +311,13 @@ def fetch(state: ScoutState) -> dict[str, Any]:
             {
                 "broaden_step": broaden_count,
                 "mode": mode,
-                "args": args,
+                "args": effective_args,
                 "returned": len(fetched),
                 "total_count": tcount,
                 "error": err,
             }
         )
-        title_key = str(args.get("title") or "").strip().lower()
-        page_num = int(args.get("page") or 1)
+        page_num = int(effective_args.get("page") or 1)
         if title_key:
             searched_variants.add(title_key)
             variant_max_page[title_key] = max(variant_max_page.get(title_key, 0), page_num)
