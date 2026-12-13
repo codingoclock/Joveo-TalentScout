@@ -6,7 +6,7 @@ from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
-from langgraph.store.base import BaseStore
+from langgraph.config import get_store
 from langgraph.types import Send, interrupt
 from pydantic import BaseModel, Field
 
@@ -72,13 +72,15 @@ def _infer_defaults(req: HiringRequest) -> tuple[HiringRequest, list[str]]:
 
 def intake(
     state: ScoutState,
-    config: RunnableConfig | None = None,
-    *,
-    store: BaseStore | None = None,
+    config: RunnableConfig,
 ) -> dict[str, Any]:
     """Parse raw hiring request into a typed HiringRequest and apply/save currency preference."""
     raw = state["raw_request"]
-    user_id = ((config or {}).get("configurable") or {}).get("user_id", "default")
+    user_id = (config.get("configurable") or {}).get("user_id", "default")
+    try:
+        store = get_store()
+    except RuntimeError:
+        store = None
     stored_currency: str | None = None
     if store is not None:
         item = store.get(("preferences", user_id), "currency")

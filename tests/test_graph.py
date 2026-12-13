@@ -425,7 +425,7 @@ def test_optional_plan_approval_interrupt_and_edit(monkeypatch: pytest.MonkeyPat
     )
     assert "__interrupt__" not in resumed
     assert resumed["search_plan"].title_variants == ["Senior Data Analyst"]
-    assert resumed["search_plan"].location == "Bengaluru"
+    assert resumed["search_log"][0]["args"]["where"] == "Bengaluru"
 
 
 def test_persistent_sqlite_store_remembers_currency(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:

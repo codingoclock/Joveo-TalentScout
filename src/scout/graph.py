@@ -36,7 +36,7 @@ def create_persistent_store(db_path: str = ".scout_store.db") -> BaseStore:
     try:
         from langgraph.store.sqlite import SqliteStore
 
-        conn = sqlite3.connect(db_path, check_same_thread=False)
+        conn = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
         store = SqliteStore(conn)
         store.setup()
         return store
