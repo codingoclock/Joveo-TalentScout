@@ -8,6 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.types import Send, interrupt
 from pydantic import BaseModel, Field
 
+from scout.analytics import compute_market_stats
 from scout.config import (
     BATCH_SIZE,
     MAX_BROADEN,
@@ -439,26 +440,29 @@ def broaden(state: ScoutState) -> dict[str, Any]:
 
 
 def compute_stats(state: ScoutState) -> dict[str, Any]:
-    """Level 2 stub for deterministic Python stats (full analytics in Level 3)."""
+    """Compute all demand, compensation, skill, confidence, and outlook stats in Python."""
     raw_postings = state.get("raw_postings", [])
     relevant_postings = state.get("relevant_postings", [])
+    extractions = state.get("batch_extractions", [])
+    req = state.get("hiring_request")
+    target_currency = req.currency if req else "USD"
     assumptions = list(state.get("assumptions", []))
 
-    total_fetched = len(raw_postings)
-    relevant_count = len(relevant_postings)
-    relevant_share = round(relevant_count / total_fetched, 4) if total_fetched else 0.0
+    stats, analytics_notes = compute_market_stats(
+        raw_postings=raw_postings,
+        relevant_postings=relevant_postings,
+        extractions=extractions,
+        total_count=state.get("total_count"),
+        target_currency=target_currency,
+    )
+    assumptions.extend(analytics_notes)
 
-    if relevant_count == 0:
+    if stats.relevant_count == 0:
         assumptions.append("Zero relevant postings found after search; brief reflects empty market evidence.")
-    elif relevant_count < MIN_RELEVANT:
+    elif stats.relevant_count < MIN_RELEVANT:
         assumptions.append(
-            f"Only {relevant_count} relevant postings found (< MIN_RELEVANT={MIN_RELEVANT}) "
+            f"Only {stats.relevant_count} relevant postings found (< MIN_RELEVANT={MIN_RELEVANT}) "
             f"after {state.get('broaden_count', 0)} broaden step(s); continuing with available data."
         )
 
-    stats = MarketStats(
-        total_fetched=total_fetched,
-        relevant_count=relevant_count,
-        relevant_share=relevant_share,
-    )
     return {"metrics": stats, "assumptions": assumptions}
