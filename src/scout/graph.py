@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 
 from scout.nodes import (
@@ -61,4 +62,25 @@ def build_graph(checkpointer: Any = None):
     builder.add_edge("broaden", "fetch")
     builder.add_edge("compute_stats", END)
 
-    return builder.compile(checkpointer=checkpointer or MemorySaver())
+    allowed_modules = [
+        ("scout.schemas", name)
+        for name in (
+            "HiringRequest",
+            "ClarityCheck",
+            "SearchPlan",
+            "Posting",
+            "PostingExtraction",
+            "BatchExtractionResult",
+            "Insight",
+            "SalaryBand",
+            "EmployerCount",
+            "SkillCount",
+            "MarketStats",
+            "Recommendations",
+            "Outlook",
+            "RunNotes",
+            "MarketBrief",
+        )
+    ]
+    default_checkpointer = MemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=allowed_modules))
+    return builder.compile(checkpointer=checkpointer or default_checkpointer)

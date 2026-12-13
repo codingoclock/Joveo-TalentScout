@@ -115,6 +115,7 @@ class SkillCount(BaseModel):
     skill: str
     count: int = Field(ge=0)
     share: float = Field(default=0.0, ge=0.0, le=1.0)
+    posting_ids: list[str] = Field(default_factory=list)
 
 
 class MarketStats(BaseModel):
@@ -123,19 +124,32 @@ class MarketStats(BaseModel):
     total_fetched: int = Field(default=0, ge=0)
     relevant_count: int = Field(default=0, ge=0)
     relevant_share: float = Field(default=0.0, ge=0.0, le=1.0)
+    estimated_relevant_market: Optional[int] = Field(default=None, ge=0)
     recency_last_7_days: int = Field(default=0, ge=0)
+    recency_share_7d: float = Field(default=0.0, ge=0.0, le=1.0)
+    recency_last_14_days: int = Field(default=0, ge=0)
+    recency_share_14d: float = Field(default=0.0, ge=0.0, le=1.0)
     recency_last_30_days: int = Field(default=0, ge=0)
+    recency_share_30d: float = Field(default=0.0, ge=0.0, le=1.0)
+    distinct_employers: int = Field(default=0, ge=0)
     top_employers: list[EmployerCount] = Field(default_factory=list)
     salary_band: Optional[SalaryBand] = None
+    salary_band_reason: str = ""
+    salary_disclosed_count: int = Field(default=0, ge=0)
+    salary_disclosed_share: float = Field(default=0.0, ge=0.0, le=1.0)
+    salary_posting_ids: list[str] = Field(default_factory=list)
+    relevant_posting_ids: list[str] = Field(default_factory=list)
     top_skills: list[SkillCount] = Field(default_factory=list)
     confidence_by_dimension: dict[str, Literal["High", "Medium", "Low"]] = Field(default_factory=dict)
+    outlook: Optional[Outlook] = None
 
 
 class Recommendations(BaseModel):
     """Actionable recommendations for the client hiring team."""
 
     job_title: str
-    salary_band: SalaryBand
+    salary_band: Optional[SalaryBand] = None
+    salary_band_note: str = ""
     top_skills: list[str] = Field(default_factory=list)
 
 
@@ -153,7 +167,9 @@ class RunNotes(BaseModel):
     answers_given: dict[str, str] = Field(default_factory=dict)
     postings_fetched: int = Field(default=0, ge=0)
     postings_analysed: int = Field(default=0, ge=0)
+    broaden_steps: list[dict[str, object]] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
 
 
 class MarketBrief(BaseModel):

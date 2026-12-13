@@ -217,6 +217,7 @@ def fetch_adzuna_page(
         "what": title,
         "results_per_page": RESULTS_PER_PAGE,
         "max_days_old": max_days_old,
+        "sort_by": "relevance",
     }
     if where.strip():
         params["where"] = where.strip()

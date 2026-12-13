@@ -260,6 +260,8 @@ def fetch(state: ScoutState) -> dict[str, Any]:
                         "error": artifact.get("error"),
                     }
                 )
+                if len(fetched) == 0:
+                    break
                 if len(existing_postings) + len(new_postings) >= MAX_POSTINGS:
                     break
 
@@ -301,6 +303,8 @@ def fetch(state: ScoutState) -> dict[str, Any]:
                 break
 
     merged = dedupe_postings(existing_postings + new_postings)[:MAX_POSTINGS]
+    if not any("Adzuna sort_by=relevance" in a for a in assumptions):
+        assumptions.append("Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.")
     return {
         "raw_postings": merged,
         "total_count": total_count,
