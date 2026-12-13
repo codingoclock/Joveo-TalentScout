@@ -16,6 +16,20 @@ from scout.graph import build_graph
 
 MAX_RUNS_PER_SESSION = 5
 
+NODE_LABELS: dict[str, str] = {
+    "intake": "Parsing hiring request & currency preference",
+    "assess_clarity": "Checking role & location clarity",
+    "ask_user": "Waiting for user clarification",
+    "plan_search": "Building Adzuna search plan",
+    "approve_plan": "Waiting for search plan approval",
+    "fetch": "Fetching job postings from Adzuna",
+    "extract_batch": "Extracting relevance & concrete skills (batch)",
+    "evaluate_coverage": "Evaluating posting coverage",
+    "broaden": "Broadening search parameters",
+    "compute_stats": "Computing deterministic market metrics",
+    "generate_brief": "Generating grounded brief & Markdown",
+}
+
 
 def _load_streamlit_secrets() -> None:
     """Populate os.environ from Streamlit Community Cloud secrets if present."""
@@ -33,6 +47,31 @@ def get_scout_graph():
     return build_graph()
 
 
+def _run_with_progress(graph, graph_input, cfg: dict) -> tuple[dict | None, dict | None]:
+    """Stream graph updates with per-step progress, returning (pending_interrupt, final_values)."""
+    with st.status("Running Talent Market Scout...", expanded=True) as status:
+        for chunk in graph.stream(graph_input, config=cfg, stream_mode="updates"):
+            for node_name in chunk:
+                if node_name == "__interrupt__":
+                    continue
+                label = NODE_LABELS.get(node_name, node_name)
+                status.write(f"Completed: **{label}**")
+
+        snapshot = graph.get_state(cfg)
+        pending = None
+        for task in snapshot.tasks:
+            if task.interrupts:
+                pending = task.interrupts[0].value
+                break
+
+        if pending is not None:
+            status.update(label="Paused for input", state="complete")
+            return pending, None
+
+        status.update(label="Brief ready", state="complete")
+        return None, dict(snapshot.values)
+
+
 def main() -> None:
     st.set_page_config(page_title="Talent Market Scout", layout="centered")
     _load_streamlit_secrets()
@@ -40,6 +79,8 @@ def main() -> None:
     st.title("Talent Market Scout Agent")
     st.caption("Evidence-backed talent market briefs powered by LangGraph, Gemini, and Adzuna Jobs API.")
 
+    if "user_id" not in st.session_state:
+        st.session_state.user_id = str(uuid.uuid4())
     if "thread_id" not in st.session_state:
         st.session_state.thread_id = str(uuid.uuid4())
     if "run_count" not in st.session_state:
@@ -74,22 +115,26 @@ def main() -> None:
             st.session_state.last_result = None
 
             graph = get_scout_graph()
-            cfg = {"configurable": {"thread_id": st.session_state.thread_id, "user_id": "streamlit_user"}, "max_concurrency": 4}
-            with st.spinner("Running Talent Market Scout..."):
-                res = graph.invoke(
-                    {"raw_request": request_text.strip(), "enable_plan_approval": enable_plan_approval},
-                    config=cfg,
-                )
-            if res.get("__interrupt__"):
-                st.session_state.pending_interrupt = res["__interrupt__"][0].value
-            else:
-                st.session_state.last_result = res
+            cfg = {
+                "configurable": {"thread_id": st.session_state.thread_id, "user_id": st.session_state.user_id},
+                "max_concurrency": 4,
+            }
+            pending, values = _run_with_progress(
+                graph,
+                {"raw_request": request_text.strip(), "enable_plan_approval": enable_plan_approval},
+                cfg,
+            )
+            st.session_state.pending_interrupt = pending
+            st.session_state.last_result = values
 
     # Handle HITL interrupt (clarification or optional plan approval)
     if st.session_state.pending_interrupt is not None:
         payload = st.session_state.pending_interrupt
         graph = get_scout_graph()
-        cfg = {"configurable": {"thread_id": st.session_state.thread_id, "user_id": "streamlit_user"}, "max_concurrency": 4}
+        cfg = {
+            "configurable": {"thread_id": st.session_state.thread_id, "user_id": st.session_state.user_id},
+            "max_concurrency": 4,
+        }
 
         if payload.get("type") == "plan_approval":
             st.info("Review and approve or edit the Search Plan before fetching postings:")
@@ -103,13 +148,9 @@ def main() -> None:
                     "location": loc_str.strip(),
                     "max_days_old": int(days_val),
                 }
-                with st.spinner("Resuming search..."):
-                    res = graph.invoke(Command(resume=edited), config=cfg)
-                if res.get("__interrupt__"):
-                    st.session_state.pending_interrupt = res["__interrupt__"][0].value
-                else:
-                    st.session_state.pending_interrupt = None
-                    st.session_state.last_result = res
+                pending, values = _run_with_progress(graph, Command(resume=edited), cfg)
+                st.session_state.pending_interrupt = pending
+                st.session_state.last_result = values
                 st.rerun()
         else:
             questions = payload.get("questions", [])
@@ -121,13 +162,9 @@ def main() -> None:
                     answers[q] = st.text_input(q, key=f"q_{round_num}_{idx}")
                 submitted = st.form_submit_button("Submit Answers & Resume")
             if submitted:
-                with st.spinner("Resuming on the same thread..."):
-                    res = graph.invoke(Command(resume=answers), config=cfg)
-                if res.get("__interrupt__"):
-                    st.session_state.pending_interrupt = res["__interrupt__"][0].value
-                else:
-                    st.session_state.pending_interrupt = None
-                    st.session_state.last_result = res
+                pending, values = _run_with_progress(graph, Command(resume=answers), cfg)
+                st.session_state.pending_interrupt = pending
+                st.session_state.last_result = values
                 st.rerun()
 
     # Display brief + downloads

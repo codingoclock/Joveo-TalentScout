@@ -8,13 +8,13 @@
     "work_mode": null,
     "currency": "INR"
   },
-  "summary": "The market for Data Analyst roles in Bangalore shows moderate-to-active demand with 86 relevant postings across 68 distinct employers. Note that compensation confidence is low, as salary data was only disclosed in 6 postings.",
+  "summary": "The talent market for Data Analyst roles in Bangalore shows moderate activity with an estimated relevant market of 90 positions across 69 distinct employers. Please note that compensation confidence is low, as salary data was only available for a disclosed count of 5 postings.",
   "insights": [
     {
       "dimension": "demand",
-      "finding": "A total of 86 relevant job postings were recorded, with 26 added in the last 7 days and 59 in the last 14 days, reflecting steady market activity.",
+      "finding": "Demand is steady with 88 relevant postings recorded over the last 30 days, including 28 postings in the last 7 days and 58 postings in the last 14 days.",
       "confidence": "Medium",
-      "posting_count": 86,
+      "posting_count": 88,
       "posting_ids": [
         "5969568911",
         "5983734064",
@@ -27,6 +27,9 @@
         "6002220974",
         "6001461608",
         "5972408749",
+        "5979238099",
+        "5995666089",
+        "6000804540",
         "5996767200",
         "5987233012",
         "5988869393",
@@ -66,36 +69,35 @@
         "5994272064",
         "5996267978",
         "5999171090",
-        "5983333916",
         "5989225267",
         "5989815714",
         "5979867013",
         "5964769841",
         "5978634946",
         "5966103129",
+        "5970565507",
+        "5974351528",
+        "5974797440",
         "5988259882",
+        "5969569058",
+        "5983568755",
         "5989225523",
+        "5978623909",
         "5990725273",
         "5999938052",
         "5990727962",
-        "5968976431",
+        "5988869390",
         "5991347456",
         "5987462458",
-        "5989549926",
-        "5990725336",
         "5985668066",
         "5998138358",
-        "5977346120",
-        "5982726002",
-        "5989790458",
         "5970521178",
         "5996267281",
         "5990729497",
-        "5974067219",
         "5969969080",
         "5998119922",
-        "6002221089",
         "5997830362",
+        "6001443804",
         "5966625143",
         "5967963685",
         "5994826359",
@@ -106,31 +108,32 @@
     },
     {
       "dimension": "compensation",
-      "finding": "Based on 6 disclosed postings, salaries range from a minimum of 600000.0 INR to a maximum of 2500000.0 INR, with a median of 1525000.0 INR.",
+      "finding": "Among the 5 disclosed salaries, the median annual compensation is 1,450,000 INR with a 25th percentile of 1,100,000 INR and a 75th percentile of 1,600,000 INR.",
       "confidence": "Low",
-      "posting_count": 6,
+      "posting_count": 5,
       "posting_ids": [
         "5987233012",
         "5997996462",
         "5964494066",
         "5967974292",
-        "5993596793",
-        "5974067219"
+        "5993596793"
       ]
     },
     {
       "dimension": "skills",
-      "finding": "Top required skills include AI at a share of 0.0814, Power BI at 0.0698, SQL at 0.0581, GIS at 0.0233, Python at 0.0233, and SAP at 0.0233.",
+      "finding": "The top required skills in the market are AI at 10.2%, Power BI at 5.7%, SQL at 5.7%, GIS at 2.3%, and Python at 2.3%.",
       "confidence": "Low",
-      "posting_count": 7,
+      "posting_count": 9,
       "posting_ids": [
         "5965395340",
+        "5966625143",
         "5973111570",
-        "5974067219",
         "5978647204",
         "5985833675",
+        "5987239980",
         "5988869388",
-        "5988869393"
+        "5988869393",
+        "5994826359"
       ]
     }
   ],
@@ -140,12 +143,12 @@
       "currency": "INR",
       "period": "annual",
       "min_disclosed": 600000.0,
-      "p25": 1187500.0,
-      "median": 1525000.0,
-      "p75": 1862500.0,
-      "max_disclosed": 2500000.0,
-      "disclosed_count": 6,
-      "disclosed_share": 0.0698
+      "p25": 1100000.0,
+      "median": 1450000.0,
+      "p75": 1600000.0,
+      "max_disclosed": 1950000.0,
+      "disclosed_count": 5,
+      "disclosed_share": 0.0568
     },
     "salary_band_note": "",
     "top_skills": [
@@ -154,23 +157,23 @@
       "SQL",
       "GIS",
       "Python",
-      "SAP",
-      "Azure"
+      "Azure",
+      "Blockchain"
     ]
   },
   "outlook": {
     "rating": "Competitive",
-    "reason": "Moderate-to-active demand (~91 estimated relevant roles across 68 distinct employers) creates a competitive hiring environment."
+    "reason": "Moderate-to-active demand (~90 estimated relevant roles across 69 distinct employers) creates a competitive hiring environment."
   },
   "run_notes": {
     "questions_asked": [],
     "answers_given": {},
-    "postings_fetched": 188,
-    "postings_analysed": 86,
+    "postings_fetched": 193,
+    "postings_analysed": 88,
     "broaden_steps": [],
     "assumptions": [
       "Adzuna sort_by=relevance used (avoids date-sort recency bias); recency reflects active postings within max_days_old.",
-      "Estimated relevant market (~91) = Adzuna total_count (198) x relevant_share (45.74%); this is an estimate.",
+      "Estimated relevant market (~90) = primary title 'Data Analyst' total_count (198) x primary query relevant share (45.5%).",
       "Adzuna provides no candidate-supply data; outlook reflects employer demand and posting velocity only.",
       "Skill extraction is based on Adzuna description snippets (not full job descriptions); skill confidence is capped at Medium."
     ],

@@ -113,6 +113,7 @@ def intake(
         "clarification_answers": state.get("clarification_answers", {}),
         "broaden_count": state.get("broaden_count", 0),
         "search_log": state.get("search_log", []),
+        "primary_posting_ids": state.get("primary_posting_ids", []),
         "raw_postings": state.get("raw_postings", []),
         "relevant_postings": state.get("relevant_postings", []),
         "assumptions": state.get("assumptions", []),
@@ -256,6 +257,9 @@ def fetch(state: ScoutState) -> dict[str, Any]:
     search_log = list(state.get("search_log", []))
     assumptions = list(state.get("assumptions", []))
     total_count = state.get("total_count")
+    primary_total_count = state.get("primary_total_count")
+    primary_posting_ids = list(state.get("primary_posting_ids", []))
+    primary_title_key = plan.title_variants[0].strip().lower()
     broaden_count = state.get("broaden_count", 0)
 
     if len(existing_postings) >= MAX_POSTINGS:
@@ -269,7 +273,7 @@ def fetch(state: ScoutState) -> dict[str, Any]:
     goal_cap = min(plan.target_postings, MAX_POSTINGS)
 
     def _run_search(args: dict[str, Any], mode: str, call_id: str) -> tuple[list[Posting], int | None, str | None]:
-        nonlocal total_count
+        nonlocal total_count, primary_total_count
         tool_msg: ToolMessage = search_jobs.invoke(
             {"name": "search_jobs", "args": args, "id": call_id, "type": "tool_call"}
         )
@@ -279,6 +283,13 @@ def fetch(state: ScoutState) -> dict[str, Any]:
         err = artifact.get("error")
         if tcount is not None and total_count is None:
             total_count = tcount
+        title_key = str(args.get("title") or "").strip().lower()
+        if title_key == primary_title_key and broaden_count == 0:
+            if tcount is not None and primary_total_count is None:
+                primary_total_count = tcount
+            for p in fetched:
+                if p.id not in primary_posting_ids:
+                    primary_posting_ids.append(p.id)
         new_postings.extend(fetched)
         search_log.append(
             {
@@ -417,6 +428,8 @@ def fetch(state: ScoutState) -> dict[str, Any]:
     return {
         "raw_postings": merged,
         "total_count": total_count,
+        "primary_total_count": primary_total_count,
+        "primary_posting_ids": primary_posting_ids,
         "search_log": search_log,
         "assumptions": assumptions,
     }
@@ -564,6 +577,10 @@ def compute_stats(state: ScoutState) -> dict[str, Any]:
         relevant_postings=relevant_postings,
         extractions=extractions,
         total_count=state.get("total_count"),
+        primary_total_count=state.get("primary_total_count"),
+        primary_posting_ids=state.get("primary_posting_ids", []),
+        primary_title=state["search_plan"].title_variants[0] if state.get("search_plan") else "",
+        broaden_count=state.get("broaden_count", 0),
         target_currency=target_currency,
         target_role=req.role if req else "",
         had_api_error=had_api_error,

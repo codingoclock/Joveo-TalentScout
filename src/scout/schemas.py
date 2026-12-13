@@ -125,6 +125,7 @@ class MarketStats(BaseModel):
     relevant_count: int = Field(default=0, ge=0)
     relevant_share: float = Field(default=0.0, ge=0.0, le=1.0)
     estimated_relevant_market: Optional[int] = Field(default=None, ge=0)
+    market_estimate_note: str = ""
     recency_last_7_days: int = Field(default=0, ge=0)
     recency_share_7d: float = Field(default=0.0, ge=0.0, le=1.0)
     recency_last_14_days: int = Field(default=0, ge=0)

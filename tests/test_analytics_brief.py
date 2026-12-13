@@ -7,7 +7,13 @@ from typing import Any
 
 import pytest
 
-from scout.analytics import canonicalize_skill, compute_market_stats, compute_outlook, score_confidence
+from scout.analytics import (
+    canonicalize_skill,
+    compute_market_stats,
+    compute_outlook,
+    normalize_employer_name,
+    score_confidence,
+)
 from scout.brief import _BriefNarrative, build_market_brief, find_invented_numbers, render_brief_markdown
 from scout.schemas import HiringRequest, Posting, PostingExtraction, RunNotes
 
@@ -265,3 +271,104 @@ def test_invented_number_rejected_and_falls_back_to_template(monkeypatch: pytest
     md = render_brief_markdown(brief, stats=stats)
     assert "Adzuna Jobs API" in md
     assert "https://www.adzuna.com/" in md
+
+
+def test_primary_query_market_estimate_and_na_when_zero() -> None:
+    # Primary query returned 2 postings (1 relevant = 50%) with total_count=200 -> estimate 100
+    # Secondary variant returned 2 postings (both relevant) -> must NOT inflate estimate!
+    p1 = _posting("1")
+    p2 = _posting("2")
+    p3 = _posting("3")
+    p4 = _posting("4")
+    relevant = [p1, p3, p4]
+    exts = [
+        PostingExtraction(posting_id="1", is_relevant=True),
+        PostingExtraction(posting_id="2", is_relevant=False),
+        PostingExtraction(posting_id="3", is_relevant=True),
+        PostingExtraction(posting_id="4", is_relevant=True),
+    ]
+    stats, _ = compute_market_stats(
+        raw_postings=[p1, p2, p3, p4],
+        relevant_postings=relevant,
+        extractions=exts,
+        total_count=200,
+        primary_total_count=200,
+        primary_posting_ids=["1", "2"],
+        primary_title="Data Analyst",
+        target_currency="USD",
+        now=NOW,
+    )
+    assert stats.estimated_relevant_market == 100
+
+    # Zero primary results -> None (renders N/A, never ~0)
+    stats_na, _ = compute_market_stats(
+        raw_postings=[p3],
+        relevant_postings=[p3],
+        extractions=[PostingExtraction(posting_id="3", is_relevant=True)],
+        total_count=0,
+        primary_total_count=0,
+        primary_posting_ids=[],
+        primary_title="Rust Embedded",
+        broaden_count=2,
+        target_currency="INR",
+        now=NOW,
+    )
+    assert stats_na.estimated_relevant_market is None
+    assert "N/A" in stats_na.market_estimate_note
+
+
+def test_employer_normalization_strips_suffixes_and_merges_variants() -> None:
+    assert normalize_employer_name("Oracle Corporation") == "Oracle"
+    assert normalize_employer_name("Oracle") == "Oracle"
+    assert normalize_employer_name("Acme Analytics, Inc.") == "Acme Analytics"
+    assert normalize_employer_name("TechSoft Pvt. Ltd.") == "TechSoft"
+
+    postings = [
+        _posting("1", company="Oracle Corporation"),
+        _posting("2", company="Oracle"),
+        _posting("3", company="Acme, Inc."),
+        _posting("4", company="Acme"),
+    ]
+    exts = [PostingExtraction(posting_id=p.id, is_relevant=True) for p in postings]
+    stats, _ = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=4,
+        target_currency="USD",
+        now=NOW,
+    )
+    assert stats.distinct_employers == 2
+    assert stats.top_employers[0].name == "Oracle"
+    assert stats.top_employers[0].count == 2
+
+
+def test_client_formatting_percentages_currency_and_top5_skills(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("template")))
+    postings = [_posting(str(i), smin=100_000, smax=120_000) for i in range(6)]
+    skills_list = ["SQL", "Python", "Excel", "Power BI", "Tableau", "Snowflake", "dbt"]
+    exts = [PostingExtraction(posting_id=str(i), is_relevant=True, skills=skills_list) for i in range(6)]
+    stats, notes = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=6,
+        target_currency="USD",
+        now=NOW,
+    )
+    req = HiringRequest(raw_request="Data Analyst, Austin", role="Data Analyst", location="Austin", country_code="us")
+    brief, _ = build_market_brief(
+        req=req,
+        stats=stats,
+        run_notes=RunNotes(postings_fetched=6, postings_analysed=6),
+        assumptions=notes,
+    )
+    skills_ins = next(i for i in brief.insights if i.dimension == "skills")
+    assert skills_ins.finding.count("%") == 5
+    assert "Tableau" not in skills_ins.finding
+    assert "dbt" not in skills_ins.finding
+    assert "100.0%" in skills_ins.finding
+    md = render_brief_markdown(brief, stats=stats)
+    assert "Median 110,000" in md
+    assert "110,000.0" not in md
+

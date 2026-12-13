@@ -34,6 +34,8 @@ class ScoutState(TypedDict):
     broaden_count: int
     search_log: list[dict[str, Any]]
     total_count: Optional[int]
+    primary_total_count: Optional[int]
+    primary_posting_ids: list[str]
     raw_postings: list[Posting]
 
     # Analysis (batch_extractions uses operator.add for parallel Send map-reduce)

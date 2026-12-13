@@ -22,6 +22,8 @@ See [docs/graph.mmd](docs/graph.mmd) for the compiled LangGraph diagram:
 
 ## Setup From a Clean Clone
 
+**Python Version:** Tested locally on Python 3.14.6 and Python 3.13. For **Streamlit Community Cloud**, select **Python 3.12** or **Python 3.13** in Advanced Settings (wheels for all pinned packages in `requirements.txt` are available).
+
 ```bash
 git clone <your-repo-url>
 cd Joveo
@@ -85,6 +87,7 @@ Consistency definitions (configured in `src/scout/config.py`):
 - **Predicted salaries excluded**: Adzuna's `salary_is_predicted="1"` estimates are excluded from disclosed pay statistics and disclosure share.
 - **No candidate-supply data**: Adzuna provides employer demand and posting velocity only; outlook does not measure applicant supply.
 - **Free-tier rate limits**: Adzuna free tier enforces rate limits (25 req/min, 250 req/day configured locally).
+- **Ephemeral Cloud storage**: On Streamlit Community Cloud, local SQLite storage (`.scout_store.db` used by `SqliteStore` for per-visitor currency preferences) is ephemeral across container restarts/redeploys. Each visitor session is isolated via a per-session `user_id` namespace.
 
 ---
 

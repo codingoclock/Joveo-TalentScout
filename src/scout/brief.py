@@ -113,7 +113,7 @@ def _template_narrative(req: HiringRequest, stats: MarketStats, outlook: Outlook
     else:
         comp_str = stats.salary_band_reason or "Insufficient disclosed salary data."
 
-    top_skill_names = ", ".join(f"{s.skill} ({s.share:.0%})" for s in stats.top_skills[:5]) or "none extracted"
+    top_skill_names = ", ".join(f"{s.skill} ({s.share:.1%})" for s in stats.top_skills[:5]) or "none extracted"
     sal_conf = stats.confidence_by_dimension.get("compensation", "Low")
     sal_caveat = (
         f" (low confidence: only {stats.salary_disclosed_count} disclosed salaries)"
@@ -126,8 +126,8 @@ def _template_narrative(req: HiringRequest, stats: MarketStats, outlook: Outlook
             f"{comp_str}{sal_caveat} Overall hiring outlook is {outlook.rating}."
         ),
         demand_insight=(
-            f"{stats.relevant_count} of {stats.total_fetched} fetched postings ({stats.relevant_share:.0%}) are relevant, "
-            f"with {stats.recency_last_14_days} ({stats.recency_share_14d:.0%}) posted in the last 14 days."
+            f"{stats.relevant_count} of {stats.total_fetched} fetched postings ({stats.relevant_share:.1%}) are relevant, "
+            f"with {stats.recency_last_14_days} ({stats.recency_share_14d:.1%}) posted in the last 14 days."
         ),
         compensation_insight=f"{comp_str}{sal_caveat}",
         skills_insight=f"Most requested skills in snippets: {top_skill_names}.",
@@ -152,8 +152,12 @@ def build_market_brief(
         base_prompt = (
             "Write concise, client-ready prose for a Talent Market Brief based ONLY on these computed stats.\n"
             "STRICT RULE: Do NOT invent any numbers, percentages, or counts. Only cite numbers present in the JSON stats below, "
-            "or describe trends qualitatively. In skills_insight, state each top skill's share percentage from stats. "
-            "If compensation confidence is Low, include a clear caveat in summary with the disclosed count.\n"
+            "or describe trends qualitatively.\n"
+            "FORMATTING RULES:\n"
+            "- Format ALL percentages with ONE decimal place (e.g., 19.8%, 7.0%), never raw decimals like 0.1976.\n"
+            "- Format ALL currency amounts with thousands separators and NO '.0' decimals (e.g., 1,525,000 INR or $169,050).\n"
+            "- In skills_insight, name ONLY the top 5 skills with their 1-decimal percentage shares.\n"
+            "- If compensation confidence is Low, include a clear caveat in summary with the disclosed count.\n"
             f"Request: {req.model_dump_json()}\n"
             f"Computed Stats: {stats.model_dump_json()}\n"
             f"Computed Outlook: {outlook.model_dump_json()}"
@@ -289,7 +293,8 @@ def render_brief_markdown(brief: MarketBrief, stats: MarketStats | None = None) 
                 "",
                 "## Key Metrics (Computed in Python)",
                 f"- **Relevant Postings:** {stats.relevant_count} / {stats.total_fetched} fetched ({stats.relevant_share:.1%})",
-                f"- **Estimated Relevant Market:** {stats.estimated_relevant_market if stats.estimated_relevant_market is not None else 'N/A'} (estimate)",
+                f"- **Estimated Relevant Market:** {f'~{stats.estimated_relevant_market:,}' if stats.estimated_relevant_market is not None else 'N/A'}"
+                + (f" ({stats.market_estimate_note})" if stats.market_estimate_note else ""),
                 f"- **Recency (7d / 14d / 30d):** {stats.recency_last_7_days} ({stats.recency_share_7d:.1%}) / {stats.recency_last_14_days} ({stats.recency_share_14d:.1%}) / {stats.recency_last_30_days} ({stats.recency_share_30d:.1%})",
                 f"- **Distinct Employers:** {stats.distinct_employers}"
                 + (

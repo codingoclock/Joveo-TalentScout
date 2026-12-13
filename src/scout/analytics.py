@@ -122,6 +122,44 @@ EXCLUDED_SKILL_TERMS: frozenset[str] = frozenset(
 )
 
 
+_LEGAL_SUFFIX_RE = re.compile(
+    r"(?:,?\s+(?:inc\.?|incorporated|corp\.?|corporation|llc|l\.l\.c\.?|ltd\.?|limited|"
+    r"pvt\.?\s*ltd\.?|private\s+limited|plc|gmbh|s\.a\.|co\.?|company|lp|llp|holdings))+$",
+    re.IGNORECASE,
+)
+
+EMPLOYER_ALIASES: dict[str, str] = {
+    "oracle": "Oracle",
+    "oracle america": "Oracle",
+    "amazon": "Amazon",
+    "amazon web services": "Amazon",
+    "amazon.com services": "Amazon",
+    "microsoft": "Microsoft",
+    "google": "Google",
+    "meta": "Meta",
+    "facebook": "Meta",
+    "ibm": "IBM",
+    "accenture": "Accenture",
+    "deloitte": "Deloitte",
+    "tcs": "Tata Consultancy Services",
+    "tata consultancy services": "Tata Consultancy Services",
+    "infosys": "Infosys",
+    "wipro": "Wipro",
+}
+
+
+def normalize_employer_name(name: str) -> str:
+    """Strip legal suffixes and merge known employer variants."""
+    cleaned = re.sub(r"\s+", " ", (name or "").strip())
+    if not cleaned or cleaned.lower() == "unknown":
+        return ""
+    stripped = _LEGAL_SUFFIX_RE.sub("", cleaned).strip(" ,.-")
+    if not stripped:
+        stripped = cleaned
+    key = stripped.casefold()
+    return EMPLOYER_ALIASES.get(key, stripped)
+
+
 def canonicalize_skill(raw_skill: str, target_role: str = "") -> str:
     """Normalize a skill string using casefold + alias map, excluding role/vague/industry terms."""
     cleaned = re.sub(r"\s+", " ", (raw_skill or "").strip())
@@ -300,6 +338,10 @@ def compute_market_stats(
     extractions: list[PostingExtraction],
     total_count: Optional[int],
     target_currency: str,
+    primary_total_count: Optional[int] = None,
+    primary_posting_ids: Optional[list[str]] = None,
+    primary_title: str = "",
+    broaden_count: int = 0,
     target_role: str = "",
     had_api_error: bool = False,
     now: Optional[datetime] = None,
@@ -312,13 +354,35 @@ def compute_market_stats(
     relevant_count = len(relevant_postings)
     relevant_share = round(relevant_count / total_fetched, 4) if total_fetched else 0.0
     relevant_ids = [p.id for p in relevant_postings]
+    relevant_id_set = set(relevant_ids)
+
+    # Market estimate strictly from primary title's total_count x that same query's relevant share
+    p_total = primary_total_count if primary_total_count is not None else total_count
+    p_ids = list(primary_posting_ids) if primary_posting_ids is not None else []
+    if not p_ids and primary_total_count is None and total_count is not None and total_fetched > 0:
+        # Backwards-compatible fallback when caller didn't pass primary_posting_ids
+        p_ids = [p.id for p in raw_postings]
 
     estimated_market: Optional[int] = None
-    if total_count is not None and total_fetched > 0:
-        estimated_market = round(total_count * relevant_share)
-        notes.append(
-            f"Estimated relevant market (~{estimated_market}) = Adzuna total_count ({total_count}) x relevant_share ({relevant_share:.2%}); this is an estimate."
-        )
+    market_estimate_note = ""
+    if p_total is not None and p_total > 0 and len(p_ids) > 0:
+        p_rel = sum(1 for pid in p_ids if pid in relevant_id_set)
+        p_share = p_rel / len(p_ids)
+        est = round(p_total * p_share)
+        if est > 0:
+            estimated_market = est
+            broaden_suffix = f"; search was broadened ({broaden_count}x)" if broaden_count > 0 else ""
+            title_lbl = f"'{primary_title}' " if primary_title else ""
+            market_estimate_note = (
+                f"Estimated relevant market (~{est:,}) = primary title {title_lbl}total_count ({p_total:,}) "
+                f"x primary query relevant share ({p_share:.1%}){broaden_suffix}."
+            )
+        else:
+            market_estimate_note = "N/A (0% of primary title query results were relevant)."
+    else:
+        broaden_suffix = f"; search was broadened ({broaden_count}x)" if broaden_count > 0 else ""
+        market_estimate_note = f"N/A (primary title query returned 0 results{broaden_suffix})."
+    notes.append(market_estimate_note)
 
     # Recency & employers
     r7 = r14 = r30 = 0
@@ -333,8 +397,8 @@ def compute_market_stats(
                 r14 += 1
             if age_days <= 30.0:
                 r30 += 1
-        comp = (p.company or "").strip()
-        if comp and comp.lower() != "unknown":
+        comp = normalize_employer_name(p.company)
+        if comp:
             employer_counts[comp] += 1
 
     share_7d = round(r7 / relevant_count, 4) if relevant_count else 0.0
@@ -445,6 +509,7 @@ def compute_market_stats(
         relevant_count=relevant_count,
         relevant_share=relevant_share,
         estimated_relevant_market=estimated_market,
+        market_estimate_note=market_estimate_note,
         recency_last_7_days=r7,
         recency_share_7d=share_7d,
         recency_last_14_days=r14,
