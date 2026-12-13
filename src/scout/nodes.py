@@ -215,11 +215,17 @@ def plan_search(state: ScoutState) -> dict[str, Any]:
     """Produce a structured SearchPlan from the clarified HiringRequest."""
     req = state["hiring_request"]
     assert req is not None
+    extra_guidance = []
+    if req.seniority:
+        extra_guidance.append(f"Incorporate seniority '{req.seniority}' into title_variants where natural.")
+    if req.work_mode:
+        extra_guidance.append(f"Account for work_mode='{req.work_mode}' (e.g. include '{req.work_mode}' in title_variants if remote).")
     prompt = (
         "Create an Adzuna job search plan for this hiring request.\n"
         f"Include 1-3 concise title_variants, location='{req.location}', country_code='{req.country_code}', "
         f"max_days_old=30, target_postings={TARGET_POSTINGS}.\n"
-        f"HiringRequest: {req.model_dump_json()}"
+        + ("\n".join(extra_guidance) + "\n" if extra_guidance else "")
+        + f"HiringRequest: {req.model_dump_json()}"
     )
     plan = invoke_structured(SearchPlan, prompt)
     return {"search_plan": plan}
@@ -447,11 +453,24 @@ def route_after_fetch(state: ScoutState) -> list[Send] | str:
     req = state["hiring_request"]
     role = req.role if req else state["raw_request"]
     location = req.location if req else ""
+    seniority = req.seniority if req else None
+    work_mode = req.work_mode if req else None
 
     sends: list[Send] = []
     for i in range(0, len(pending), BATCH_SIZE):
         chunk = pending[i : i + BATCH_SIZE]
-        sends.append(Send("extract_batch", {"batch": chunk, "role": role, "location": location}))
+        sends.append(
+            Send(
+                "extract_batch",
+                {
+                    "batch": chunk,
+                    "role": role,
+                    "location": location,
+                    "seniority": seniority,
+                    "work_mode": work_mode,
+                },
+            )
+        )
     return sends
 
 
@@ -460,7 +479,20 @@ def extract_batch(batch_state: dict[str, Any]) -> dict[str, Any]:
     batch: list[Posting] = batch_state["batch"]
     role: str = batch_state["role"]
     location: str = batch_state["location"]
+    seniority: str | None = batch_state.get("seniority")
+    work_mode: str | None = batch_state.get("work_mode")
     valid_ids = {p.id for p in batch}
+
+    constraints = []
+    if seniority:
+        constraints.append(f"seniority='{seniority}' (exclude clearly mismatched seniority if stated)")
+    if work_mode:
+        constraints.append(f"work_mode='{work_mode}' (exclude clearly incompatible arrangement if stated)")
+    constraint_line = (
+        "Additional filters: " + "; ".join(constraints) + ".\n"
+        if constraints
+        else ""
+    )
 
     items_text = "\n".join(
         f"- id={p.id} | title={p.title} | company={p.company} | snippet={p.description[:400]}"
@@ -468,6 +500,7 @@ def extract_batch(batch_state: dict[str, Any]) -> dict[str, Any]:
     )
     prompt = (
         f"Evaluate these job postings for target role '{role}' in '{location}'.\n"
+        f"{constraint_line}"
         "For each posting:\n"
         "1. Set posting_id to the exact id provided.\n"
         "2. Set is_relevant=True if the job matches the target role, else False.\n"

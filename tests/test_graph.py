@@ -455,3 +455,48 @@ def test_persistent_sqlite_store_remembers_currency(tmp_path: Any, monkeypatch: 
     graph = build_graph(store=store2)
     res = graph.invoke({"raw_request": "Data Analyst"}, config={"configurable": {"thread_id": "t-store", "user_id": "u1"}})
     assert res["hiring_request"].currency == "EUR"
+
+
+def test_optional_details_affect_search_and_extraction(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured_prompts: list[str] = []
+
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        captured_prompts.append(str(prompt))
+        if schema is HiringRequest:
+            return HiringRequest(
+                raw_request="Senior Data Analyst, Bangalore, remote, GBP",
+                role="Data Analyst",
+                location="Bangalore",
+                country_code="in",
+                seniority="Senior",
+                work_mode="remote",
+                currency="GBP",
+            )
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=False, reason="Clear", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Senior Data Analyst remote"], location="Bangalore", country_code="in")
+        if schema is BatchExtractionResult:
+            return BatchExtractionResult(extractions=[PostingExtraction(posting_id="1", is_relevant=True, skills=["SQL"])])
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: MagicMock(side_effect=RuntimeError("direct")))
+    monkeypatch.setattr(
+        "scout.tools.adzuna.fetch_adzuna_page",
+        lambda **kw: {
+            "postings": [Posting(id="1", title="Senior Data Analyst", company="Acme", salary_min=1_200_000, salary_max=1_200_000, currency="INR")],
+            "total_count": 1,
+            "error": None,
+        },
+    )
+
+    graph = build_graph()
+    res = graph.invoke(
+        {"raw_request": "Senior Data Analyst, Bangalore, remote, GBP"},
+        config={"configurable": {"thread_id": "t-opt"}},
+    )
+    assert any("seniority='Senior'" in p and "work_mode='remote'" in p for p in captured_prompts)
+    assert res["brief"].request.currency == "GBP"
+    assert any("Converted INR->GBP" in a for a in res["assumptions"])
