@@ -4,6 +4,7 @@
 .venv/
 AGENTS.md
 docs/interview_notes.md
+docs/compliance.md
 *.pdf
 *.db
 __pycache__/

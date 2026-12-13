@@ -18,6 +18,10 @@ Data source: [Adzuna Jobs API](https://www.adzuna.com/).
 See [docs/graph.mmd](docs/graph.mmd) for the compiled LangGraph diagram:
 `START -> intake -> assess_clarity -> [ask_user -> assess_clarity | plan_search] -> (optional approve_plan) -> fetch -> extract_batch (Send) -> evaluate_coverage -> [broaden -> fetch | compute_stats] -> generate_brief -> END`
 
+### Design Justification (`Send` & Relevance-Before-Coverage)
+- **Why `extract_batch` (`Send`) runs before `evaluate_coverage` / `broaden`**: Raw Adzuna keyword searches often return off-target titles (e.g., Data Engineers or Senior Managers for a Data Analyst query). Evaluating relevance in parallel `50`-posting `Send` batches *before* checking `MIN_RELEVANT=30` ensures broadening is triggered by **true relevant count**, not noisy raw counts, while `route_after_fetch` skips already-extracted IDs so broaden loops never duplicate work.
+- **Model vs. Python in `fetch`**: Gemini is bound to `search_jobs` (`@tool`) and chooses initial query arguments/pages; Python then runs any `SearchPlan` title variants the model skipped (`python_variant_completion`), checks city aliases, and paginates (`python_pagination`) up to `TARGET_POSTINGS=250` within rate limits.
+
 ---
 
 ## Setup From a Clean Clone
