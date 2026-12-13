@@ -22,6 +22,7 @@ class ScoutState(TypedDict):
 
     # Intake & clarification
     raw_request: str
+    enable_plan_approval: bool
     hiring_request: Optional[HiringRequest]
     clarity_check: Optional[ClarityCheck]
     clarify_rounds: int

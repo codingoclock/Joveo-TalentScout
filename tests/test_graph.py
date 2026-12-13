@@ -388,3 +388,70 @@ def test_every_title_variant_searched_and_python_paginates(monkeypatch: pytest.M
     assert "python_variant_completion" in modes
     assert "python_pagination" in modes
     assert len(res["raw_postings"]) >= 120
+
+
+def test_optional_plan_approval_interrupt_and_edit(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        if schema is HiringRequest:
+            return HiringRequest(raw_request="Data Analyst, Bangalore", role="Data Analyst", location="Bangalore", country_code="in", currency="INR")
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=False, reason="Clear", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Data Analyst"], location="Bangalore", country_code="in")
+        if schema is BatchExtractionResult:
+            return BatchExtractionResult(extractions=[PostingExtraction(posting_id="1", is_relevant=True, skills=["SQL"])])
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: MagicMock(side_effect=RuntimeError("direct")))
+    monkeypatch.setattr(
+        "scout.tools.adzuna.fetch_adzuna_page",
+        lambda **kw: {"postings": [_make_posting("1")], "total_count": 1, "error": None},
+    )
+
+    graph = build_graph()
+    cfg = {"configurable": {"thread_id": "t-plan-edit"}}
+    paused = graph.invoke(
+        {"raw_request": "Data Analyst, Bangalore", "enable_plan_approval": True},
+        config=cfg,
+    )
+    assert "__interrupt__" in paused
+    assert paused["__interrupt__"][0].value["type"] == "plan_approval"
+
+    resumed = graph.invoke(
+        Command(resume={"title_variants": ["Senior Data Analyst"], "location": "Bengaluru", "max_days_old": 45}),
+        config=cfg,
+    )
+    assert "__interrupt__" not in resumed
+    assert resumed["search_plan"].title_variants == ["Senior Data Analyst"]
+    assert resumed["search_plan"].location == "Bengaluru"
+
+
+def test_persistent_sqlite_store_remembers_currency(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    from scout.graph import create_persistent_store
+
+    db_file = str(tmp_path / "prefs.db")
+    store1 = create_persistent_store(db_file)
+
+    def fake_invoke_structured(schema: type, prompt: Any, **kwargs: Any) -> Any:
+        if schema is HiringRequest:
+            return HiringRequest(raw_request="Data Analyst", role="Data Analyst", location="Remote", country_code="xx", currency="")
+        if schema is ClarityCheck:
+            return ClarityCheck(is_ambiguous=False, reason="Clear", questions=[])
+        if schema is SearchPlan:
+            return SearchPlan(title_variants=["Data Analyst"], location="Remote", country_code="us")
+        if schema is BatchExtractionResult:
+            return BatchExtractionResult(extractions=[])
+        raise AssertionError(f"Unexpected schema: {schema}")
+
+    monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
+    monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: MagicMock(side_effect=RuntimeError("direct")))
+    monkeypatch.setattr("scout.tools.adzuna.fetch_adzuna_page", lambda **kw: {"postings": [], "total_count": 0, "error": None})
+
+    store1.put(("preferences", "u1"), "currency", {"currency": "EUR"})
+    store2 = create_persistent_store(db_file)
+    graph = build_graph(store=store2)
+    res = graph.invoke({"raw_request": "Data Analyst"}, config={"configurable": {"thread_id": "t-store", "user_id": "u1"}})
+    assert res["hiring_request"].currency == "EUR"

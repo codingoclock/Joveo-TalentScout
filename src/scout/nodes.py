@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain_core.runnables import RunnableConfig
+from langgraph.store.base import BaseStore
 from langgraph.types import Send, interrupt
 from pydantic import BaseModel, Field
 
@@ -68,9 +70,21 @@ def _infer_defaults(req: HiringRequest) -> tuple[HiringRequest, list[str]]:
     return updated, notes
 
 
-def intake(state: ScoutState) -> dict[str, Any]:
-    """Parse raw hiring request into a typed HiringRequest and initialize state fields."""
+def intake(
+    state: ScoutState,
+    config: RunnableConfig | None = None,
+    *,
+    store: BaseStore | None = None,
+) -> dict[str, Any]:
+    """Parse raw hiring request into a typed HiringRequest and apply/save currency preference."""
     raw = state["raw_request"]
+    user_id = ((config or {}).get("configurable") or {}).get("user_id", "default")
+    stored_currency: str | None = None
+    if store is not None:
+        item = store.get(("preferences", user_id), "currency")
+        if item and isinstance(item.value, dict):
+            stored_currency = item.value.get("currency")
+
     prompt = (
         "Parse the following hiring request into structured fields.\n"
         "Infer Adzuna 2-letter country_code (e.g., 'in' for Bangalore/India, 'us' for Texas/US, 'gb' for London/UK) "
@@ -78,11 +92,20 @@ def intake(state: ScoutState) -> dict[str, Any]:
         f"Request: {raw}"
     )
     req = invoke_structured(HiringRequest, prompt)
-    if req.country_code.lower() in COUNTRY_CURRENCY_MAP and not req.currency:
+
+    explicit_currency_tokens = ("usd", "inr", "gbp", "eur", "cad", "aud", "sgd", "$", "₹", "£", "€")
+    has_explicit_currency = any(tok in raw.lower() for tok in explicit_currency_tokens)
+    if not has_explicit_currency and stored_currency and req.country_code.lower() not in COUNTRY_CURRENCY_MAP:
+        req.currency = stored_currency
+    elif req.country_code.lower() in COUNTRY_CURRENCY_MAP and not req.currency:
         req.currency = COUNTRY_CURRENCY_MAP[req.country_code.lower()]
+
+    if store is not None and req.currency:
+        store.put(("preferences", user_id), "currency", {"currency": req.currency})
 
     return {
         "hiring_request": req,
+        "enable_plan_approval": bool(state.get("enable_plan_approval", False)),
         "clarify_rounds": state.get("clarify_rounds", 0),
         "clarification_questions": state.get("clarification_questions", []),
         "clarification_answers": state.get("clarification_answers", {}),
@@ -197,6 +220,30 @@ def plan_search(state: ScoutState) -> dict[str, Any]:
     )
     plan = invoke_structured(SearchPlan, prompt)
     return {"search_plan": plan}
+
+
+def route_after_plan(state: ScoutState) -> str:
+    """Optional plan-approval interrupt (OFF by default)."""
+    if state.get("enable_plan_approval", False):
+        return "approve_plan"
+    return "fetch"
+
+
+def approve_plan(state: ScoutState) -> dict[str, Any]:
+    """Optional HITL pause to approve or edit SearchPlan before fetching."""
+    plan = state["search_plan"]
+    assert plan is not None
+    edited = interrupt({"type": "plan_approval", "plan": plan.model_dump()})
+    if isinstance(edited, dict):
+        updated = plan.model_copy(
+            update={
+                k: v
+                for k, v in edited.items()
+                if k in {"title_variants", "location", "max_days_old", "target_postings"} and v
+            }
+        )
+        return {"search_plan": updated}
+    return {}
 
 
 def fetch(state: ScoutState) -> dict[str, Any]:

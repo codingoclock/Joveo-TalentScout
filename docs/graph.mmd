@@ -9,25 +9,30 @@ graph TD;
 	assess_clarity(assess_clarity)
 	ask_user(ask_user)
 	plan_search(plan_search)
+	approve_plan(approve_plan)
 	fetch(fetch)
 	extract_batch(extract_batch)
 	evaluate_coverage(evaluate_coverage)
 	broaden(broaden)
 	compute_stats(compute_stats)
+	generate_brief(generate_brief)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> intake;
+	approve_plan --> fetch;
 	ask_user --> assess_clarity;
 	assess_clarity -.-> ask_user;
 	assess_clarity -.-> plan_search;
 	broaden --> fetch;
+	compute_stats --> generate_brief;
 	evaluate_coverage -.-> broaden;
 	evaluate_coverage -.-> compute_stats;
 	extract_batch --> evaluate_coverage;
 	fetch -.-> evaluate_coverage;
 	fetch -.-> extract_batch;
 	intake --> assess_clarity;
-	plan_search --> fetch;
-	compute_stats --> __end__;
+	plan_search -.-> approve_plan;
+	plan_search -.-> fetch;
+	generate_brief --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

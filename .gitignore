@@ -3,7 +3,9 @@
 !.env.example
 .venv/
 AGENTS.md
+docs/interview_notes.md
 *.pdf
+*.db
 __pycache__/
 *.pyc
 .pytest_cache/
