@@ -9,6 +9,7 @@ from langgraph.types import Send, interrupt
 from pydantic import BaseModel, Field
 
 from scout.analytics import compute_market_stats
+from scout.brief import build_market_brief, render_brief_markdown
 from scout.config import (
     BATCH_SIZE,
     MAX_BROADEN,
@@ -22,9 +23,11 @@ from scout.schemas import (
     BatchExtractionResult,
     ClarityCheck,
     HiringRequest,
+    MarketBrief,
     MarketStats,
     Posting,
     PostingExtraction,
+    RunNotes,
     SearchPlan,
 )
 from scout.state import ScoutState
@@ -466,3 +469,30 @@ def compute_stats(state: ScoutState) -> dict[str, Any]:
         )
 
     return {"metrics": stats, "assumptions": assumptions}
+
+
+def generate_brief(state: ScoutState) -> dict[str, Any]:
+    """Generate final MarketBrief (JSON) and Markdown from computed stats."""
+    req = state["hiring_request"]
+    stats = state["metrics"]
+    assert req is not None and stats is not None
+
+    broaden_logs = [entry for entry in state.get("search_log", []) if entry.get("action")]
+    run_notes = RunNotes(
+        questions_asked=list(state.get("clarification_questions", [])),
+        answers_given=dict(state.get("clarification_answers", {})),
+        postings_fetched=len(state.get("raw_postings", [])),
+        postings_analysed=len(state.get("relevant_postings", [])),
+        broaden_steps=broaden_logs,
+        assumptions=list(state.get("assumptions", [])),
+        errors=list(state.get("errors", [])),
+    )
+
+    brief, updated_assumptions = build_market_brief(
+        req=req,
+        stats=stats,
+        run_notes=run_notes,
+        assumptions=list(state.get("assumptions", [])),
+    )
+    md = render_brief_markdown(brief, stats=stats)
+    return {"brief": brief, "brief_markdown": md, "assumptions": updated_assumptions}

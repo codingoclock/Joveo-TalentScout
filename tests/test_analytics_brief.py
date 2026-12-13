@@ -1,0 +1,215 @@
+"""Unit tests for pure-Python analytics, confidence, outlook, and brief grounding."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from typing import Any
+
+import pytest
+
+from scout.analytics import canonicalize_skill, compute_market_stats, compute_outlook, score_confidence
+from scout.brief import _BriefNarrative, build_market_brief, find_invented_numbers, render_brief_markdown
+from scout.schemas import HiringRequest, Posting, PostingExtraction, RunNotes
+
+NOW = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
+
+
+def _posting(
+    pid: str,
+    *,
+    company: str = "Acme",
+    days_ago: int = 3,
+    smin: float | None = None,
+    smax: float | None = None,
+    predicted: bool = False,
+    currency: str = "USD",
+    desc: str = "SQL Python",
+) -> Posting:
+    created = (NOW - timedelta(days=days_ago)).isoformat()
+    return Posting(
+        id=pid,
+        title="Data Analyst",
+        company=company,
+        location="Austin",
+        created=created,
+        description=desc,
+        salary_min=smin,
+        salary_max=smax,
+        salary_is_predicted=predicted,
+        currency=currency,
+    )
+
+
+def test_hourly_annual_mix_and_predicted_excluded() -> None:
+    postings = [
+        _posting("1", smin=50.0, smax=60.0, desc="50-60 per hour"),       # 55 * 2080 = 114,400
+        _posting("2", smin=100_000.0, smax=120_000.0),                     # 110,000
+        _posting("3", smin=90_000.0, smax=110_000.0),                      # 100,000
+        _posting("4", smin=95_000.0, smax=105_000.0),                      # 100,000
+        _posting("5", smin=120_000.0, smax=140_000.0),                     # 130,000
+        _posting("6", smin=150_000.0, smax=180_000.0, predicted=True),     # excluded!
+    ]
+    exts = [PostingExtraction(posting_id=p.id, is_relevant=True, skills=["SQL"]) for p in postings]
+    stats, _ = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=6,
+        target_currency="USD",
+        now=NOW,
+    )
+    assert stats.salary_disclosed_count == 5
+    assert stats.salary_band is not None
+    assert stats.salary_band.median == 110_000.0
+    assert stats.salary_band.disclosed_share == round(5 / 6, 4)
+
+
+def test_no_salaries_and_predicted_only_returns_null_band() -> None:
+    postings = [
+        _posting("1", smin=None, smax=None),
+        _posting("2", smin=80_000.0, smax=90_000.0, predicted=True),
+    ]
+    exts = [PostingExtraction(posting_id=p.id, is_relevant=True) for p in postings]
+    stats, _ = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=2,
+        target_currency="USD",
+        now=NOW,
+    )
+    assert stats.salary_disclosed_count == 0
+    assert stats.salary_band is None
+    assert "Fewer than 5" in stats.salary_band_reason
+
+
+def test_implausible_salary_values_excluded_and_logged() -> None:
+    postings = [
+        _posting("1", smin=5.0, smax=5.0),               # 5/hr * 2080 = 10,400 < 20,000 USD bound
+        _posting("2", smin=99_000_000.0, smax=99_000_000.0),  # way above 600,000 USD bound
+        _posting("3", smin=100_000.0, smax=100_000.0),
+    ]
+    exts = [PostingExtraction(posting_id=p.id, is_relevant=True) for p in postings]
+    stats, notes = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=3,
+        target_currency="USD",
+        now=NOW,
+    )
+    assert stats.salary_disclosed_count == 1
+    assert any("Excluded 2 ambiguous/implausible" in n for n in notes)
+
+
+def test_postgres_alias_and_counted_once_per_posting() -> None:
+    assert canonicalize_skill("postgres") == "PostgreSQL"
+    assert canonicalize_skill("PostgreSQL") == "PostgreSQL"
+    postings = [_posting("1"), _posting("2")]
+    exts = [
+        PostingExtraction(posting_id="1", is_relevant=True, skills=["postgres", "PostgreSQL", "SQL"]),
+        PostingExtraction(posting_id="2", is_relevant=True, skills=["Postgres"]),
+    ]
+    stats, _ = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=2,
+        target_currency="USD",
+        now=NOW,
+    )
+    pg = next(s for s in stats.top_skills if s.skill == "PostgreSQL")
+    assert pg.count == 2
+    assert pg.posting_ids == ["1", "2"]
+
+
+def test_250_postings_and_zero_postings() -> None:
+    postings_250 = [_posting(f"id-{i}", company=f"Emp-{i % 25}", smin=100_000, smax=120_000) for i in range(250)]
+    exts_250 = [PostingExtraction(posting_id=f"id-{i}", is_relevant=True, skills=["SQL"]) for i in range(250)]
+    stats_250, _ = compute_market_stats(
+        raw_postings=postings_250,
+        relevant_postings=postings_250,
+        extractions=exts_250,
+        total_count=500,
+        target_currency="USD",
+        now=NOW,
+    )
+    assert stats_250.relevant_count == 250
+    assert stats_250.confidence_by_dimension["demand"] == "High"
+    assert stats_250.confidence_by_dimension["skills"] == "Medium"  # capped at Medium!
+
+    stats_0, _ = compute_market_stats(
+        raw_postings=[],
+        relevant_postings=[],
+        extractions=[],
+        total_count=0,
+        target_currency="USD",
+        now=NOW,
+    )
+    assert stats_0.relevant_count == 0
+    assert stats_0.salary_band is None
+    assert stats_0.confidence_by_dimension["demand"] == "Low"
+
+
+def test_confidence_boundaries() -> None:
+    assert score_confidence(9, True) == "Low"
+    assert score_confidence(10, False) == "Medium"
+    assert score_confidence(29, True) == "Medium"
+    assert score_confidence(30, False) == "Medium"
+    assert score_confidence(30, True) == "High"
+    assert score_confidence(50, True, cap="Medium") == "Medium"
+
+
+def test_outlook_labels_and_thin_evidence() -> None:
+    hard = compute_outlook(estimated_market=800, recency_share_14d=0.60, distinct_employers=30, relevant_count=50)
+    assert hard.rating == "Hard to fill"
+
+    comp = compute_outlook(estimated_market=200, recency_share_14d=0.20, distinct_employers=10, relevant_count=40)
+    assert comp.rating == "Competitive"
+
+    fav = compute_outlook(estimated_market=50, recency_share_14d=0.20, distinct_employers=5, relevant_count=8)
+    assert fav.rating == "Favourable"
+    assert "Evidence is thin" in fav.reason
+
+
+def test_invented_number_rejected_and_falls_back_to_template(monkeypatch: pytest.MonkeyPatch) -> None:
+    postings = [_posting(str(i), smin=100_000, smax=100_000) for i in range(6)]
+    exts = [PostingExtraction(posting_id=str(i), is_relevant=True, skills=["SQL"]) for i in range(6)]
+    stats, notes = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=6,
+        target_currency="USD",
+        now=NOW,
+    )
+    assert find_invented_numbers("There are 9999 open jobs", stats) == ["9999"]
+    assert find_invented_numbers("There are 6 relevant postings", stats) == []
+
+    calls = 0
+
+    def fake_invoke(schema: type, prompt: Any, **kwargs: Any) -> _BriefNarrative:
+        nonlocal calls
+        calls += 1
+        return _BriefNarrative(
+            summary="There are 88888 openings paying 777777.",
+            demand_insight="Demand is 999% higher.",
+            compensation_insight="Pay is 123456.",
+            skills_insight="SQL is required in 42% of roles.",
+            suggested_job_title="Data Analyst",
+            outlook_reason="Market is active.",
+        )
+
+    monkeypatch.setattr("scout.brief.invoke_structured", fake_invoke)
+    req = HiringRequest(raw_request="Data Analyst, Austin", role="Data Analyst", location="Austin", country_code="us")
+    brief, updated_assumptions = build_market_brief(
+        req=req,
+        stats=stats,
+        run_notes=RunNotes(postings_fetched=6, postings_analysed=6),
+        assumptions=notes,
+    )
+    assert calls == 2  # initial + 1 retry, then template fallback
+    assert any("invented ungrounded numbers" in a for a in updated_assumptions)
+    md = render_brief_markdown(brief, stats=stats)
+    assert "Adzuna Jobs API" in md
+    assert "https://www.adzuna.com/" in md

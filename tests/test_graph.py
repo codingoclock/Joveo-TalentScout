@@ -75,6 +75,7 @@ def test_clear_request_skips_pause(monkeypatch: pytest.MonkeyPatch) -> None:
             )
 
     monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
     monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: FakeModel())
     monkeypatch.setattr(
         "scout.tools.adzuna.fetch_adzuna_page",
@@ -140,6 +141,7 @@ def test_ambiguous_request_pauses_and_resumes_same_thread(monkeypatch: pytest.Mo
             return AIMessage(content="")  # triggers direct fallback cleanly
 
     monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
     monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: FakeModel())
     monkeypatch.setattr(
         "scout.tools.adzuna.fetch_adzuna_page",
@@ -178,6 +180,7 @@ def test_vague_answer_hits_max_clarify_rounds_and_defaults(monkeypatch: pytest.M
 
     postings = [_make_posting(str(i), "Software Engineer") for i in range(35)]
     monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
     monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: MagicMock(side_effect=RuntimeError("skip")))
     monkeypatch.setattr(
         "scout.tools.adzuna.fetch_adzuna_page",
@@ -219,6 +222,7 @@ def test_broaden_stops_at_exactly_two(monkeypatch: pytest.MonkeyPatch) -> None:
         return {"postings": [_make_posting(f"p-{fetch_counter}")], "total_count": 1, "error": None}
 
     monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
     monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: MagicMock())
     monkeypatch.setattr("scout.tools.adzuna.fetch_adzuna_page", fake_fetch)
 
@@ -274,6 +278,7 @@ def test_250_postings_batch_no_duplicates_and_reject_unknown_ids(monkeypatch: py
             )
 
     monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
     monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: FakeModel())
     monkeypatch.setattr("scout.tools.adzuna.fetch_adzuna_page", fake_fetch)
 
@@ -302,6 +307,7 @@ def test_api_failure_does_not_crash(monkeypatch: pytest.MonkeyPatch) -> None:
         raise AssertionError(f"Unexpected schema: {schema}")
 
     monkeypatch.setattr("scout.nodes.invoke_structured", fake_invoke_structured)
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("mocked")))
     monkeypatch.setattr("scout.nodes.get_chat_model", lambda *a, **kw: MagicMock(side_effect=RuntimeError("LLM down")))
     monkeypatch.setattr(
         "scout.tools.adzuna.fetch_adzuna_page",

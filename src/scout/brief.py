@@ -1,0 +1,335 @@
+"""Brief synthesis (LLM narrative with number-grounding check + template fallback) and Markdown renderer."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from scout.llm import invoke_structured
+from scout.schemas import (
+    HiringRequest,
+    Insight,
+    MarketBrief,
+    MarketStats,
+    Outlook,
+    Recommendations,
+    RunNotes,
+)
+
+
+class _BriefNarrative(BaseModel):
+    """LLM-authored qualitative prose grounded strictly in computed MarketStats."""
+
+    summary: str = Field(description="2-3 sentence executive summary for a customer success manager.")
+    demand_insight: str = Field(description="1-2 sentence demand insight.")
+    compensation_insight: str = Field(description="1-2 sentence compensation insight.")
+    skills_insight: str = Field(description="1-2 sentence skills insight.")
+    suggested_job_title: str = Field(description="Recommended job title to use in the job posting.")
+    outlook_reason: str = Field(description="One-line reason supporting the Python-computed outlook label.")
+
+
+def _allowed_numbers_from_stats(stats: MarketStats) -> set[float]:
+    """Collect every numeric value present in MarketStats (plus 7/14/30 day window labels)."""
+    allowed: set[float] = {7.0, 14.0, 30.0}
+    raw_nums: list[float] = [
+        float(stats.total_fetched),
+        float(stats.relevant_count),
+        float(stats.recency_last_7_days),
+        float(stats.recency_last_14_days),
+        float(stats.recency_last_30_days),
+        float(stats.distinct_employers),
+        float(stats.salary_disclosed_count),
+    ]
+    if stats.estimated_relevant_market is not None:
+        raw_nums.append(float(stats.estimated_relevant_market))
+
+    for pct in (
+        stats.relevant_share,
+        stats.recency_share_7d,
+        stats.recency_share_14d,
+        stats.recency_share_30d,
+        stats.salary_disclosed_share,
+    ):
+        raw_nums.extend([pct, round(pct * 100.0, 1), round(pct * 100.0, 0), float(int(round(pct * 100.0)))])
+
+    for emp in stats.top_employers:
+        raw_nums.append(float(emp.count))
+
+    for sk in stats.top_skills:
+        raw_nums.extend([float(sk.count), sk.share, round(sk.share * 100.0, 1), round(sk.share * 100.0, 0)])
+
+    if stats.salary_band is not None:
+        sb = stats.salary_band
+        for val in (sb.min_disclosed, sb.p25, sb.median, sb.p75, sb.max_disclosed):
+            if val is not None:
+                raw_nums.extend([val, float(round(val)), round(val / 1000.0, 1), float(round(val / 1000.0))])
+        raw_nums.extend([sb.disclosed_share, round(sb.disclosed_share * 100.0, 1), round(sb.disclosed_share * 100.0, 0)])
+
+    for n in raw_nums:
+        allowed.add(round(n, 2))
+    return allowed
+
+
+def find_invented_numbers(text: str, stats: MarketStats) -> list[str]:
+    """Return any numeric tokens in LLM text that do not trace back to MarketStats."""
+    allowed = _allowed_numbers_from_stats(stats)
+    tokens = re.findall(r"(?<![A-Za-z0-9_])\d+(?:,\d{3})*(?:\.\d+)?(?![A-Za-z0-9_])", text)
+    invented: list[str] = []
+    for tok in tokens:
+        val = float(tok.replace(",", ""))
+        if round(val, 2) not in allowed:
+            invented.append(tok)
+    return invented
+
+
+def _template_narrative(req: HiringRequest, stats: MarketStats, outlook: Outlook) -> _BriefNarrative:
+    """Deterministic fallback narrative when LLM fails or invents numbers."""
+    if stats.relevant_count == 0:
+        return _BriefNarrative(
+            summary=(
+                f"No relevant {req.role} postings were found in {req.location} across {stats.total_fetched} "
+                "fetched listings. Evidence is insufficient for salary or skill benchmarks; consider broadening the role or location."
+            ),
+            demand_insight=f"Found {stats.relevant_count} relevant postings out of {stats.total_fetched} fetched.",
+            compensation_insight=stats.salary_band_reason or "No disclosed salary data available.",
+            skills_insight="No skill frequency data available because zero relevant postings were found.",
+            suggested_job_title=req.role,
+            outlook_reason=outlook.reason,
+        )
+
+    mkt_str = (
+        f"an estimated ~{stats.estimated_relevant_market} relevant open roles"
+        if stats.estimated_relevant_market is not None
+        else f"{stats.relevant_count} relevant postings"
+    )
+    if stats.salary_band is not None:
+        comp_str = (
+            f"Disclosed annual pay ({stats.salary_disclosed_count} postings, {stats.salary_disclosed_share:.0%} of relevant) "
+            f"has a median of {stats.salary_band.median:,.0f} {stats.salary_band.currency} "
+            f"(middle 50%: {stats.salary_band.p25:,.0f}–{stats.salary_band.p75:,.0f})."
+        )
+    else:
+        comp_str = stats.salary_band_reason or "Insufficient disclosed salary data."
+
+    top_skill_names = ", ".join(s.skill for s in stats.top_skills[:5]) or "none extracted"
+    return _BriefNarrative(
+        summary=(
+            f"The {req.role} market in {req.location} shows {mkt_str} across {stats.distinct_employers} distinct employers. "
+            f"{comp_str} Overall hiring outlook is {outlook.rating}."
+        ),
+        demand_insight=(
+            f"{stats.relevant_count} of {stats.total_fetched} fetched postings ({stats.relevant_share:.0%}) are relevant, "
+            f"with {stats.recency_last_14_days} ({stats.recency_share_14d:.0%}) posted in the last 14 days."
+        ),
+        compensation_insight=comp_str,
+        skills_insight=f"Most requested skills in snippets: {top_skill_names}.",
+        suggested_job_title=req.role,
+        outlook_reason=outlook.reason,
+    )
+
+
+def build_market_brief(
+    *,
+    req: HiringRequest,
+    stats: MarketStats,
+    run_notes: RunNotes,
+    assumptions: list[str],
+) -> tuple[MarketBrief, list[str]]:
+    """Generate a grounded MarketBrief using LLM prose (with number-check + template fallback)."""
+    outlook = stats.outlook or Outlook(rating="Favourable", reason="Insufficient data.")
+    extra_assumptions = list(assumptions)
+    narrative: _BriefNarrative | None = None
+
+    if stats.relevant_count > 0:
+        base_prompt = (
+            "Write concise, client-ready prose for a Talent Market Brief based ONLY on these computed stats.\n"
+            "STRICT RULE: Do NOT invent any numbers, percentages, or counts. Only cite numbers present in the JSON stats below, "
+            "or describe trends qualitatively.\n"
+            f"Request: {req.model_dump_json()}\n"
+            f"Computed Stats: {stats.model_dump_json()}\n"
+            f"Computed Outlook: {outlook.model_dump_json()}"
+        )
+        try:
+            candidate = invoke_structured(_BriefNarrative, base_prompt)
+            combined_text = " ".join(
+                [
+                    candidate.summary,
+                    candidate.demand_insight,
+                    candidate.compensation_insight,
+                    candidate.skills_insight,
+                    candidate.outlook_reason,
+                ]
+            )
+            invented = find_invented_numbers(combined_text, stats)
+            if invented:
+                retry_prompt = (
+                    f"{base_prompt}\n\n"
+                    f"CORRECTION: Your previous draft contained numbers not present in Computed Stats: {invented}. "
+                    "Remove or replace them with exact numbers from Computed Stats."
+                )
+                candidate = invoke_structured(_BriefNarrative, retry_prompt)
+                combined_text = " ".join(
+                    [
+                        candidate.summary,
+                        candidate.demand_insight,
+                        candidate.compensation_insight,
+                        candidate.skills_insight,
+                        candidate.outlook_reason,
+                    ]
+                )
+                invented_retry = find_invented_numbers(combined_text, stats)
+                if invented_retry:
+                    extra_assumptions.append(
+                        f"LLM brief draft invented ungrounded numbers ({invented_retry}); used deterministic template."
+                    )
+                    candidate = _template_narrative(req, stats, outlook)
+            narrative = candidate
+        except Exception as exc:
+            extra_assumptions.append(
+                f"LLM brief generation failed ({type(exc).__name__}); used deterministic template."
+            )
+            narrative = _template_narrative(req, stats, outlook)
+    else:
+        narrative = _template_narrative(req, stats, outlook)
+
+    # Python sets every number, confidence, posting_count, posting_ids, salary_band, and outlook label
+    skill_posting_ids = sorted({pid for sk in stats.top_skills[:5] for pid in sk.posting_ids})
+    insights = [
+        Insight(
+            dimension="demand",
+            finding=narrative.demand_insight,
+            confidence=stats.confidence_by_dimension.get("demand", "Low"),
+            posting_count=stats.relevant_count,
+            posting_ids=stats.relevant_posting_ids,
+        ),
+        Insight(
+            dimension="compensation",
+            finding=narrative.compensation_insight,
+            confidence=stats.confidence_by_dimension.get("compensation", "Low"),
+            posting_count=stats.salary_disclosed_count,
+            posting_ids=stats.salary_posting_ids,
+        ),
+        Insight(
+            dimension="skills",
+            finding=narrative.skills_insight,
+            confidence=stats.confidence_by_dimension.get("skills", "Low"),
+            posting_count=stats.relevant_count,
+            posting_ids=skill_posting_ids,
+        ),
+    ]
+
+    recommendations = Recommendations(
+        job_title=narrative.suggested_job_title or req.role,
+        salary_band=stats.salary_band,
+        salary_band_note=stats.salary_band_reason,
+        top_skills=[s.skill for s in stats.top_skills[:7]],
+    )
+
+    final_outlook = Outlook(
+        rating=outlook.rating,
+        reason=(
+            f"Evidence is thin ({stats.relevant_count} relevant postings); {narrative.outlook_reason}"
+            if stats.relevant_count < 10 and "thin" not in narrative.outlook_reason.lower()
+            else narrative.outlook_reason
+        ),
+    )
+
+    run_notes_updated = run_notes.model_copy(update={"assumptions": extra_assumptions})
+    brief = MarketBrief(
+        request=req,
+        summary=narrative.summary,
+        insights=insights,
+        recommendations=recommendations,
+        outlook=final_outlook,
+        run_notes=run_notes_updated,
+    )
+    return brief, extra_assumptions
+
+
+def render_brief_markdown(brief: MarketBrief, stats: MarketStats | None = None) -> str:
+    """Render a MarketBrief (and optional MarketStats) into client-ready Markdown."""
+    req = brief.request
+    lines: list[str] = [
+        f"# Talent Market Brief: {req.role} — {req.location}",
+        "",
+        f"**Target Currency:** {req.currency}"
+        + (f" | **Seniority:** {req.seniority}" if req.seniority else "")
+        + (f" | **Work Mode:** {req.work_mode}" if req.work_mode else ""),
+        "",
+        "## Executive Summary",
+        brief.summary,
+        "",
+        f"## Hiring Outlook: **{brief.outlook.rating}**",
+        brief.outlook.reason,
+        "",
+        "## Market Insights",
+    ]
+
+    for ins in brief.insights:
+        lines.append(
+            f"- **{ins.dimension.title()}** (`Confidence: {ins.confidence}` | `n={ins.posting_count}`): {ins.finding}"
+        )
+
+    if stats is not None:
+        lines.extend(
+            [
+                "",
+                "## Key Metrics (Computed in Python)",
+                f"- **Relevant Postings:** {stats.relevant_count} / {stats.total_fetched} fetched ({stats.relevant_share:.1%})",
+                f"- **Estimated Relevant Market:** {stats.estimated_relevant_market if stats.estimated_relevant_market is not None else 'N/A'} (estimate)",
+                f"- **Recency (7d / 14d / 30d):** {stats.recency_last_7_days} ({stats.recency_share_7d:.1%}) / {stats.recency_last_14_days} ({stats.recency_share_14d:.1%}) / {stats.recency_last_30_days} ({stats.recency_share_30d:.1%})",
+                f"- **Distinct Employers:** {stats.distinct_employers}"
+                + (
+                    " (Top: " + ", ".join(f"{e.name} ({e.count})" for e in stats.top_employers) + ")"
+                    if stats.top_employers
+                    else ""
+                ),
+            ]
+        )
+
+    rec = brief.recommendations
+    lines.extend(["", "## Recommendations", f"- **Recommended Job Title:** {rec.job_title}"])
+    if rec.salary_band is not None:
+        sb = rec.salary_band
+        lines.append(
+            f"- **Salary Band ({sb.currency}, {sb.period}):** Median {sb.median:,.0f} | Middle 50% {sb.p25:,.0f}–{sb.p75:,.0f} "
+            f"(Disclosed in {sb.disclosed_count} postings, {sb.disclosed_share:.1%})"
+        )
+    else:
+        lines.append(f"- **Salary Band:** Not available ({rec.salary_band_note or 'insufficient disclosed pay data'})")
+
+    lines.append(
+        "- **Top Skills for Job Description:** "
+        + (", ".join(rec.top_skills) if rec.top_skills else "None extracted")
+    )
+
+    rn = brief.run_notes
+    lines.extend(
+        [
+            "",
+            "## Run Notes",
+            f"- **Postings Fetched / Analysed:** {rn.postings_fetched} / {rn.postings_analysed}",
+            f"- **Clarification Questions Asked:** {rn.questions_asked if rn.questions_asked else 'None'}",
+            f"- **Clarification Answers:** {rn.answers_given if rn.answers_given else 'None'}",
+            f"- **Broaden Steps:** {len(rn.broaden_steps)}",
+        ]
+    )
+    if rn.assumptions:
+        lines.append("- **Assumptions & Limitations:**")
+        for a in rn.assumptions:
+            lines.append(f"  - {a}")
+    if rn.errors:
+        lines.append("- **Errors:**")
+        for e in rn.errors:
+            lines.append(f"  - {e}")
+
+    lines.extend(
+        [
+            "",
+            "---",
+            "*Data source: [Adzuna Jobs API](https://www.adzuna.com/) (description snippets only; ML-predicted salaries excluded from disclosed pay).*",
+        ]
+    )
+    return "\n".join(lines) + "\n"

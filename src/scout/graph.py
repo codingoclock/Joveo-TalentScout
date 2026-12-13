@@ -16,6 +16,7 @@ from scout.nodes import (
     evaluate_coverage,
     extract_batch,
     fetch,
+    generate_brief,
     intake,
     plan_search,
     route_after_clarity,
@@ -38,6 +39,7 @@ def build_graph(checkpointer: Any = None):
     builder.add_node("evaluate_coverage", evaluate_coverage)
     builder.add_node("broaden", broaden)
     builder.add_node("compute_stats", compute_stats)
+    builder.add_node("generate_brief", generate_brief)
 
     builder.add_edge(START, "intake")
     builder.add_edge("intake", "assess_clarity")
@@ -60,7 +62,8 @@ def build_graph(checkpointer: Any = None):
         {"broaden": "broaden", "compute_stats": "compute_stats"},
     )
     builder.add_edge("broaden", "fetch")
-    builder.add_edge("compute_stats", END)
+    builder.add_edge("compute_stats", "generate_brief")
+    builder.add_edge("generate_brief", END)
 
     allowed_modules = [
         ("scout.schemas", name)
