@@ -509,3 +509,24 @@ def test_inconsistent_salary_iqr_gt_median_hides_band_and_marks_low(
     assert "too inconsistent to quote" in md
     assert "600,000" not in md
 
+
+def test_placeholder_employers_excluded_from_counts() -> None:
+    postings = [
+        _posting("1", company="Hospital staff"),
+        _posting("2", company="Confidential"),
+        _posting("3", company="Unknown"),
+        _posting("4", company="Apollo Group"),
+        _posting("5", company="2coms"),  # recruiter kept (do not guess recruiters)
+    ]
+    exts = [PostingExtraction(posting_id=p.id, is_relevant=True) for p in postings]
+    stats, _ = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=5,
+        target_currency="INR",
+        now=NOW,
+    )
+    assert stats.distinct_employers == 2
+    assert {e.name for e in stats.top_employers} == {"Apollo Group", "2coms"}
+

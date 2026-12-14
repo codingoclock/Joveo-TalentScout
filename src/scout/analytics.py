@@ -148,14 +148,35 @@ EMPLOYER_ALIASES: dict[str, str] = {
 }
 
 
+PLACEHOLDER_EMPLOYERS: frozenset[str] = frozenset(
+    {
+        "unknown",
+        "confidential",
+        "hospital staff",
+        "undisclosed",
+        "not disclosed",
+        "not specified",
+        "n/a",
+        "na",
+        "none",
+        "anonymous",
+        "hiring company",
+        "private employer",
+        "client",
+    }
+)
+
+
 def normalize_employer_name(name: str) -> str:
-    """Strip legal suffixes and merge known employer variants."""
+    """Strip legal suffixes and merge known employer variants, excluding placeholders."""
     cleaned = re.sub(r"\s+", " ", (name or "").strip())
-    if not cleaned or cleaned.lower() == "unknown":
+    if not cleaned or cleaned.casefold() in PLACEHOLDER_EMPLOYERS:
         return ""
     stripped = _LEGAL_SUFFIX_RE.sub("", cleaned).strip(" ,.-")
     if not stripped:
         stripped = cleaned
+    if stripped.casefold() in PLACEHOLDER_EMPLOYERS:
+        return ""
     key = stripped.casefold()
     return EMPLOYER_ALIASES.get(key, stripped)
 
