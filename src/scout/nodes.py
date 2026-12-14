@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
@@ -36,6 +37,27 @@ from scout.state import ScoutState
 from scout.tools.adzuna import COUNTRY_CURRENCY_MAP, LOCATION_ALIASES, dedupe_postings, search_jobs
 
 MAX_TOOL_CALLS_PER_FETCH = 6
+
+_SPECIALISM_TERMS: tuple[str, ...] = (
+    "rust", "python", "java", "golang", "c++", "c#", ".net", "typescript", "javascript",
+    "react", "angular", "vue", "node.js", "kubernetes", "docker", "terraform",
+    "aws", "azure", "gcp", "sap", "salesforce", "servicenow", "workday",
+    "databricks", "snowflake", "tableau", "power bi", "looker", "pyspark", "spark",
+    "ios", "android", "flutter", "kotlin", "swift", "ruby", "php", "scala", "cobol",
+)
+
+
+def _extract_required_specialisms(role: str) -> list[str]:
+    """Return specific technology/specialism keywords explicitly named in the target role."""
+    role_lower = f" {role.lower()} "
+    matched: list[str] = []
+    for term in _SPECIALISM_TERMS:
+        if term in {"c++", "c#", ".net", "node.js"}:
+            if term in role.lower():
+                matched.append(term)
+        elif re.search(rf"\b{re.escape(term)}\b", role_lower):
+            matched.append(term)
+    return matched
 
 
 class _TitleExpansion(BaseModel):
@@ -519,7 +541,9 @@ def extract_batch(batch_state: dict[str, Any]) -> dict[str, Any]:
         "1. Set posting_id to the exact id provided.\n"
         "2. Set is_relevant=True if the job matches the target role (for 'Nurse', accept all common clinical nursing titles "
         "such as Staff Nurse, Registered Nurse, ICU Nurse, Ward Nurse, Nursing Officer, Clinical Nurse, ANM/GNM Nurse, "
-        "Nurse Educator, Homecare Nurse, Nurse Coordinator, Executive Staff Nurse).\n"
+        "Nurse Educator, Homecare Nurse, Nurse Coordinator, Executive Staff Nurse). "
+        "If the target role names a specific technology or specialism (e.g., 'Rust' in 'Rust Embedded Engineer'), "
+        "set is_relevant=True ONLY if the posting title or snippet explicitly supports that specialism.\n"
         f"   Reject on location ONLY when the posting text explicitly states the actual work is abroad (outside country_code='{country_code}', "
         "e.g., UK/NHS Scotland, Germany, US, or Gulf overseas recruitment ads). Do NOT reject postings in other cities within the same country.\n"
         "3. Extract ONLY concrete technical skills, tools, languages, frameworks, and platforms "
@@ -529,11 +553,25 @@ def extract_batch(batch_state: dict[str, Any]) -> dict[str, Any]:
         f"Postings:\n{items_text}"
     )
 
+    required_specs = _extract_required_specialisms(role)
+    postings_by_id = {p.id: p for p in batch}
     try:
         res = invoke_structured(BatchExtractionResult, prompt)
-        filtered: list[PostingExtraction] = [
-            ext for ext in res.extractions if ext.posting_id in valid_ids
-        ]
+        filtered: list[PostingExtraction] = []
+        for ext in res.extractions:
+            if ext.posting_id not in valid_ids:
+                continue
+            if ext.is_relevant and required_specs:
+                p = postings_by_id[ext.posting_id]
+                haystack = f"{p.title} {p.description} {' '.join(ext.skills)}".lower()
+                if not any(spec in haystack for spec in required_specs):
+                    ext = ext.model_copy(
+                        update={
+                            "is_relevant": False,
+                            "relevance_reason": f"Missing required specialism ({', '.join(required_specs)}) in title/snippet.",
+                        }
+                    )
+            filtered.append(ext)
         return {"batch_extractions": filtered}
     except Exception as exc:
         return {

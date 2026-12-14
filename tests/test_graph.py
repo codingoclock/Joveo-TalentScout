@@ -555,3 +555,32 @@ def test_broaden_overrides_stale_llm_where_and_max_days_old(monkeypatch: pytest.
     assert step2_logs and all(e["args"]["where"] == "" and e["args"]["max_days_old"] == 60 for e in step2_logs)
     # Verify actual API calls received overridden values too (not stale Mysore)
     assert any(c["where"] == "" and c["max_days_old"] == 60 for c in seen_api_calls)
+
+
+def test_specialism_required_for_rust_but_general_roles_unchanged() -> None:
+    from scout.nodes import extract_batch
+
+    p_rust = Posting(id="1", title="Embedded Engineer", company="A", description="Build firmware in Rust and C.")
+    p_no_rust = Posting(id="2", title="Embedded Software Engineer", company="B", description="Build firmware in C and Python.")
+
+    # Mock invoke_structured to return both as relevant; specialism guard must reject p_no_rust for Rust role
+    import scout.nodes as nodes_mod
+
+    orig = nodes_mod.invoke_structured
+    nodes_mod.invoke_structured = lambda schema, prompt, **kw: BatchExtractionResult(
+        extractions=[
+            PostingExtraction(posting_id="1", is_relevant=True, skills=["Rust", "C"]),
+            PostingExtraction(posting_id="2", is_relevant=True, skills=["C", "Python"]),
+        ]
+    )
+    try:
+        out_rust = extract_batch({"batch": [p_rust, p_no_rust], "role": "Rust Embedded Engineer", "location": "India", "country_code": "in"})
+        by_id = {e.posting_id: e for e in out_rust["batch_extractions"]}
+        assert by_id["1"].is_relevant is True
+        assert by_id["2"].is_relevant is False
+
+        # General role ("Nurse" / "Data Analyst") must NOT trigger specialism filtering
+        out_gen = extract_batch({"batch": [p_rust, p_no_rust], "role": "Data Analyst", "location": "Bangalore", "country_code": "in"})
+        assert all(e.is_relevant for e in out_gen["batch_extractions"])
+    finally:
+        nodes_mod.invoke_structured = orig
