@@ -482,27 +482,38 @@ def compute_market_stats(
         p25 = round(_percentile(sorted_sal, 0.25), 2)
         med = round(_percentile(sorted_sal, 0.50), 2)
         p75 = round(_percentile(sorted_sal, 0.75), 2)
-        salary_band = SalaryBand(
-            currency=target_currency.upper(),
-            period="annual",
-            min_disclosed=round(sorted_sal[0], 2),
-            p25=p25,
-            median=med,
-            p75=p75,
-            max_disclosed=round(sorted_sal[-1], 2),
-            disclosed_count=disclosed_count,
-            disclosed_share=disclosed_share,
-        )
         iqr_ratio = (p75 - p25) / med if med > 0 else 999.0
-        comp_consistent = iqr_ratio <= CONSISTENCY_RULES["compensation"]["max_iqr_to_median_ratio"]
+        max_band_ratio = CONSISTENCY_RULES["compensation"]["max_iqr_to_median_for_band"]
+        if iqr_ratio > max_band_ratio:
+            salary_band = None
+            salary_band_reason = (
+                f"Disclosed pay across {disclosed_count} postings is too inconsistent to quote (IQR exceeds median)."
+            )
+            comp_consistent = False
+        else:
+            salary_band = SalaryBand(
+                currency=target_currency.upper(),
+                period="annual",
+                min_disclosed=round(sorted_sal[0], 2),
+                p25=p25,
+                median=med,
+                p75=p75,
+                max_disclosed=round(sorted_sal[-1], 2),
+                disclosed_count=disclosed_count,
+                disclosed_share=disclosed_share,
+            )
+            comp_consistent = iqr_ratio <= CONSISTENCY_RULES["compensation"]["max_iqr_to_median_ratio"]
 
     demand_consistent = relevant_share >= CONSISTENCY_RULES["demand"]["min_relevant_share"]
     top_skill_count = top_skills[0].count if top_skills else 0
     skills_consistent = bool(top_skills) and top_skills[0].share >= CONSISTENCY_RULES["skills"]["min_top_skill_share"]
 
+    comp_confidence: Literal["High", "Medium", "Low"] = (
+        "Low" if salary_band is None else score_confidence(disclosed_count, comp_consistent)
+    )
     confidence_by_dimension: dict[str, Literal["High", "Medium", "Low"]] = {
         "demand": score_confidence(relevant_count, demand_consistent),
-        "compensation": score_confidence(disclosed_count, comp_consistent),
+        "compensation": comp_confidence,
         "skills": score_confidence(top_skill_count, skills_consistent, cap="Medium"),
     }
 

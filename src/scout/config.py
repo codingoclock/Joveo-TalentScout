@@ -29,7 +29,8 @@ CONSISTENCY_RULES: dict[str, dict[str, float]] = {
         "min_relevant_share": 0.50,       # relevant_share >= 0.5
     },
     "compensation": {
-        "max_iqr_to_median_ratio": 0.35,  # IQR / median <= 0.35
+        "max_iqr_to_median_ratio": 0.35,  # IQR / median <= 0.35 for High confidence
+        "max_iqr_to_median_for_band": 1.0,  # IQR / median > 1.0 hides salary band & median
         "min_disclosed_for_band": 5,      # < 5 disclosed -> band is null
     },
     "skills": {

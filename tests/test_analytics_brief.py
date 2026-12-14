@@ -473,3 +473,39 @@ def test_api_error_zero_postings_says_data_could_not_be_retrieved() -> None:
     assert "Data could not be retrieved" in brief.summary
     assert "No relevant" not in brief.summary
 
+
+def test_inconsistent_salary_iqr_gt_median_hides_band_and_marks_low(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("scout.brief.invoke_structured", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("template")))
+    # 10 postings: median ~600k, p25 ~400k, p75 ~2,200k -> IQR=1,800k > median=600k
+    salaries = [350_000, 400_000, 400_000, 500_000, 600_000, 600_000, 1_500_000, 2_200_000, 3_000_000, 3_600_000]
+    postings = [_posting(str(i), smin=s, smax=s, currency="INR") for i, s in enumerate(salaries)]
+    exts = [PostingExtraction(posting_id=str(i), is_relevant=True) for i in range(10)]
+    stats, notes = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=10,
+        target_currency="INR",
+        now=NOW,
+    )
+    assert stats.salary_disclosed_count == 10
+    assert stats.salary_band is None
+    assert "too inconsistent to quote" in stats.salary_band_reason
+    assert "10 postings" in stats.salary_band_reason
+    assert stats.confidence_by_dimension["compensation"] == "Low"
+
+    req = HiringRequest(raw_request="Nurse, Pune", role="Nurse", location="Pune", country_code="in", currency="INR")
+    brief, _ = build_market_brief(
+        req=req,
+        stats=stats,
+        run_notes=RunNotes(postings_fetched=10, postings_analysed=10),
+        assumptions=notes,
+    )
+    assert brief.recommendations.salary_band is None
+    assert "too inconsistent to quote" in brief.summary
+    md = render_brief_markdown(brief, stats=stats)
+    assert "too inconsistent to quote" in md
+    assert "600,000" not in md
+

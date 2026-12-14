@@ -380,7 +380,7 @@ def render_brief_markdown(brief: MarketBrief, stats: MarketStats | None = None, 
         )
     else:
         lines.append(
-            f"- **Salary Band:** Not available (Low confidence: 0–4 disclosed; {rec.salary_band_note or 'insufficient disclosed pay data'})"
+            f"- **Salary Band:** Not available (Low confidence: {rec.salary_band_note or 'insufficient disclosed pay data'})"
         )
 
     lines.append(
