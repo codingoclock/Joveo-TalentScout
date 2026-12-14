@@ -106,6 +106,17 @@ def format_display_location(req: HiringRequest, broaden_count: int = 0) -> str:
     return req.location
 
 
+def format_widened_summary_phrase(req: HiringRequest, broaden_count: int = 0) -> str:
+    """Format broadened summary wording, e.g. 'widened from Mysore to all of India'."""
+    country_name = _COUNTRY_NAMES.get(req.country_code.lower(), req.country_code.upper())
+    city_part = re.sub(rf",\s*(?:{re.escape(country_name)}|USA|UK)\s*$", "", req.location.strip(), flags=re.IGNORECASE).strip()
+    if broaden_count >= 2:
+        return f"widened from {city_part} to all of {country_name}"
+    if broaden_count == 1:
+        return f"widened search around {city_part}"
+    return req.location
+
+
 def _template_narrative(
     req: HiringRequest,
     stats: MarketStats,
@@ -115,6 +126,7 @@ def _template_narrative(
 ) -> _BriefNarrative:
     """Deterministic fallback narrative when LLM fails or invents numbers."""
     display_loc = format_display_location(req, broaden_count)
+    loc_phrase = format_widened_summary_phrase(req, broaden_count)
     if stats.relevant_count == 0:
         if had_api_error:
             return _BriefNarrative(
@@ -130,7 +142,7 @@ def _template_narrative(
             )
         return _BriefNarrative(
             summary=(
-                f"No relevant {req.role} postings were found in {display_loc} across {stats.total_fetched} "
+                f"No relevant {req.role} postings were found ({loc_phrase}) across {stats.total_fetched} "
                 "fetched listings. Evidence is insufficient for salary or skill benchmarks; consider broadening the role or location."
             ),
             demand_insight=f"Found {stats.relevant_count} relevant postings out of {stats.total_fetched} fetched.",
@@ -161,9 +173,10 @@ def _template_narrative(
         if sal_conf == "Low"
         else ""
     )
+    loc_clause = f"({loc_phrase})" if broaden_count > 0 else f"in {req.location}"
     return _BriefNarrative(
         summary=(
-            f"The {req.role} market in {display_loc} shows {mkt_str} across {stats.distinct_employers} distinct employers. "
+            f"The {req.role} market {loc_clause} shows {mkt_str} across {stats.distinct_employers} distinct employers. "
             f"{comp_str}{sal_caveat} Overall hiring outlook is {outlook.rating}."
         ),
         demand_insight=(
@@ -191,6 +204,7 @@ def build_market_brief(
     extra_assumptions = list(assumptions)
     narrative: _BriefNarrative | None = None
     display_loc = format_display_location(req, broaden_count)
+    widened_phrase = format_widened_summary_phrase(req, broaden_count)
 
     if stats.relevant_count > 0:
         base_prompt = (
@@ -202,7 +216,7 @@ def build_market_brief(
             "- Format ALL currency amounts with thousands separators and NO '.0' decimals (e.g., 1,525,000 INR or $169,050).\n"
             "- In skills_insight, name ONLY the top 5 skills with their 1-decimal percentage shares.\n"
             "- If compensation confidence is Low, include a clear caveat in summary with the disclosed count.\n"
-            + (f"- Search was broadened; name '{display_loc}' in summary.\n" if broaden_count > 0 else "")
+            + (f"- Search was broadened; include the exact phrase '{widened_phrase}' in summary.\n" if broaden_count > 0 else "")
             + f"Target Location Label: {display_loc}\n"
             f"Request: {req.model_dump_json()}\n"
             f"Computed Stats: {stats.model_dump_json()}\n"

@@ -407,9 +407,19 @@ def test_market_estimate_never_below_relevant_count_and_broadened_never_favourab
         assumptions=notes,
         broaden_count=2,
     )
-    assert "Pune (broadened to India)" in brief.summary
+    assert "widened from Pune to all of India" in brief.summary
     md = render_brief_markdown(brief, stats=stats, broaden_count=2)
     assert "# Talent Market Brief: Nurse — Pune (broadened to India)" in md
+
+    req_mysore = HiringRequest(raw_request="Rust, Mysore, India", role="Rust", location="Mysore, India", country_code="in", currency="INR")
+    brief_mysore, _ = build_market_brief(
+        req=req_mysore,
+        stats=stats,
+        run_notes=RunNotes(postings_fetched=34, postings_analysed=34, broaden_steps=[{"broaden_step": 1}, {"broaden_step": 2}]),
+        assumptions=notes,
+        broaden_count=2,
+    )
+    assert "widened from Mysore to all of India" in brief_mysore.summary
 
 
 def test_brief_prompt_includes_exact_number_rule(monkeypatch: pytest.MonkeyPatch) -> None:
