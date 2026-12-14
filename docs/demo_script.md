@@ -19,4 +19,4 @@
 - Point out `Command(resume=...)` resuming on the **same `thread_id`**, fetching Austin Software Engineer postings, and producing a `"Hard to fill"` outlook with `949` estimated relevant roles and `17` disclosed salaries.
 
 ## 2:15–2:45 | Robustness & Code Highlights
-- Briefly mention `samples/niche_rust_embedded_mysore/` (triggers both broaden steps and handles 0 postings with a `"Provisional:"` outlook) and `pytest -v` (all unit & graph tests passing).
+- Briefly mention `samples/niche_rust_embedded_mysore/` (triggers both broaden steps, filters for `Rust` specialism, and reports `"widened from Mysore to all of India"`), `samples/nurse_pune/` (rejects overseas UK/NHS ads, hides inconsistent pay when `IQR > median`, excludes placeholder employers), and `pytest -v` (54 unit, graph, and Streamlit `AppTest` checks passing).

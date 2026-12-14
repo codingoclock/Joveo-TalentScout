@@ -76,13 +76,13 @@ pytest -v
 
 Consistency definitions (configured in `src/scout/config.py`):
 - **Demand** (`n = relevant_count`): `relevant_share >= 0.50`
-- **Compensation** (`n = disclosed non-predicted salaries`): `(p75 - p25) / median <= 0.35`; fewer than `5` disclosed salaries omits the salary band
+- **Compensation** (`n = disclosed non-predicted salaries`): `(p75 - p25) / median <= 0.35` for `High` confidence; if `IQR / median > 1.0` (`IQR > median`), disclosed pay is too inconsistent to quote—the salary band and median are omitted and compensation confidence is set to `Low`; fewer than `5` disclosed salaries also omits the salary band
 - **Skills** (`n = postings mentioning the top skill`): top skill appears in `>= 40%` of relevant postings; **capped at `Medium`** because Adzuna provides 500-character description snippets rather than full job descriptions
 
 ### Hiring Outlook
 - **Hard to fill**: `relevant_count < 10` (marked `"Provisional: evidence is insufficient..."`), OR `estimated_relevant_market >= 750` AND `14-day recency share >= 50%`
-- **Competitive**: `estimated_relevant_market >= 150` OR `distinct_employers >= 20`
-- **Favourable**: Otherwise
+- **Competitive**: `estimated_relevant_market >= 150` OR `distinct_employers >= 20`, OR any broadened search (`broaden_count > 0`) that would otherwise be `Favourable` (reason states local postings were too few and the search was widened)
+- **Favourable**: Otherwise (only when unbroadened and `relevant_count >= 10`)
 
 ---
 
@@ -91,6 +91,7 @@ Consistency definitions (configured in `src/scout/config.py`):
 - **Predicted salaries excluded**: Adzuna's `salary_is_predicted="1"` estimates are excluded from disclosed pay statistics and disclosure share.
 - **No candidate-supply data**: Adzuna provides employer demand and posting velocity only; outlook does not measure applicant supply.
 - **Free-tier rate limits**: Adzuna free tier enforces rate limits (25 req/min, 250 req/day configured locally).
+- **Specialism & employer filtering**: When a role names a specific technology/specialism (e.g., `Rust`), postings must mention it in title/snippet; placeholder employers (`Hospital staff`, `Confidential`, `Unknown`) are excluded from employer counts, while third-party recruiters are kept rather than guessed.
 - **Ephemeral Cloud storage**: On Streamlit Community Cloud, local SQLite storage (`.scout_store.db` used by `SqliteStore` for per-visitor currency preferences) is ephemeral across container restarts/redeploys. Each visitor session is isolated via a per-session `user_id` namespace.
 
 ---
