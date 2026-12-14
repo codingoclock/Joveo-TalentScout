@@ -190,6 +190,39 @@ def _template_narrative(
     )
 
 
+def _formatted_stats_for_prompt(stats: MarketStats) -> dict[str, Any]:
+    """Build exact pre-formatted strings from MarketStats for the LLM to copy verbatim."""
+    sb_fmt = None
+    if stats.salary_band is not None:
+        sb = stats.salary_band
+        sb_fmt = {
+            "currency": sb.currency,
+            "period": sb.period,
+            "min": f"{sb.min_disclosed:,.0f} {sb.currency}" if sb.min_disclosed is not None else None,
+            "p25": f"{sb.p25:,.0f} {sb.currency}" if sb.p25 is not None else None,
+            "median": f"{sb.median:,.0f} {sb.currency}" if sb.median is not None else None,
+            "p75": f"{sb.p75:,.0f} {sb.currency}" if sb.p75 is not None else None,
+            "max": f"{sb.max_disclosed:,.0f} {sb.currency}" if sb.max_disclosed is not None else None,
+        }
+    return {
+        "total_fetched": f"{stats.total_fetched:,}",
+        "relevant_count": f"{stats.relevant_count:,}",
+        "relevant_share": f"{stats.relevant_share:.1%}",
+        "estimated_relevant_market": (
+            f"~{stats.estimated_relevant_market:,}" if stats.estimated_relevant_market is not None else "N/A"
+        ),
+        "recency_7d": f"{stats.recency_last_7_days:,} ({stats.recency_share_7d:.1%})",
+        "recency_14d": f"{stats.recency_last_14_days:,} ({stats.recency_share_14d:.1%})",
+        "recency_30d": f"{stats.recency_last_30_days:,} ({stats.recency_share_30d:.1%})",
+        "distinct_employers": f"{stats.distinct_employers:,}",
+        "top_employers": [f"{e.name} ({e.count})" for e in stats.top_employers],
+        "salary_disclosed": f"{stats.salary_disclosed_count:,} ({stats.salary_disclosed_share:.1%})",
+        "salary_band": sb_fmt,
+        "salary_band_reason": stats.salary_band_reason,
+        "top_5_skills": [f"{s.skill} ({s.share:.1%})" for s in stats.top_skills[:5]],
+    }
+
+
 def build_market_brief(
     *,
     req: HiringRequest,
@@ -218,6 +251,7 @@ def build_market_brief(
             "- If compensation confidence is Low, include a clear caveat in summary with the disclosed count.\n"
             + (f"- Search was broadened; include the exact phrase '{widened_phrase}' in summary.\n" if broaden_count > 0 else "")
             + f"Target Location Label: {display_loc}\n"
+            f"Pre-Formatted Strings (copy verbatim): {_formatted_stats_for_prompt(stats)}\n"
             f"Request: {req.model_dump_json()}\n"
             f"Computed Stats: {stats.model_dump_json()}\n"
             f"Computed Outlook: {outlook.model_dump_json()}"

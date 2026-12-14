@@ -530,3 +530,33 @@ def test_placeholder_employers_excluded_from_counts() -> None:
     assert stats.distinct_employers == 2
     assert {e.name for e in stats.top_employers} == {"Apollo Group", "2coms"}
 
+
+def test_brief_prompt_provides_preformatted_strings(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen_prompts: list[str] = []
+
+    def fake_invoke(schema: type, prompt: Any, **kwargs: Any) -> _BriefNarrative:
+        seen_prompts.append(str(prompt))
+        return _BriefNarrative(
+            summary="Summary with 100.0%.",
+            demand_insight="6 postings.",
+            compensation_insight="Median 110,000 USD.",
+            skills_insight="SQL (100.0%).",
+            suggested_job_title="Data Analyst",
+            outlook_reason="Contained.",
+        )
+
+    monkeypatch.setattr("scout.brief.invoke_structured", fake_invoke)
+    postings = [_posting(str(i), smin=100_000, smax=120_000) for i in range(6)]
+    exts = [PostingExtraction(posting_id=str(i), is_relevant=True, skills=["SQL"]) for i in range(6)]
+    stats, notes = compute_market_stats(
+        raw_postings=postings,
+        relevant_postings=postings,
+        extractions=exts,
+        total_count=6,
+        target_currency="USD",
+        now=NOW,
+    )
+    req = HiringRequest(raw_request="Data Analyst, Austin", role="Data Analyst", location="Austin", country_code="us")
+    build_market_brief(req=req, stats=stats, run_notes=RunNotes(postings_fetched=6, postings_analysed=6), assumptions=notes)
+    assert any("Pre-Formatted Strings" in p and "110,000 USD" in p and "SQL (100.0%)" in p for p in seen_prompts)
+
