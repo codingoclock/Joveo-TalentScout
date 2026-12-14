@@ -1,6 +1,6 @@
 # Clarification Log
 
-1. **Q:** What specific type of engineer are you looking to hire?
+1. **Q:** Could you specify the engineering discipline (e.g., Software, Civil, Mechanical)?
    **A:** Software Engineering
-2. **Q:** Which city in Texas should this role be located in?
+2. **Q:** Which city in Texas are you looking to hire in?
    **A:** Austin
